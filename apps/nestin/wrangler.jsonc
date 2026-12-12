@@ -1,0 +1,11 @@
+// Configurazione Cloudflare Workers per nestin (sito statico).
+// Con questo file "npx wrangler deploy" pubblica la cartella dist così com'è,
+// senza l'auto-configurazione di wrangler (che richiede Vite 6 o superiore).
+{
+  "name": "nestin",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  }
+}
