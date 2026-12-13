@@ -194,3 +194,59 @@ export function PermissionsProvider({ children }: { children: ReactNode }) {
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
+
+/**
+ * Voci del menu accorpate: più pagine vicine diventano una sola voce, con le linguette
+ * in cima alla pagina. Chiavi, indirizzi, permessi e moduli di ogni pagina restano gli stessi:
+ * ogni ruolo vede solo le linguette che può aprire, e se ne resta una sola la voce torna normale.
+ */
+export interface MenuGroup {
+  id: string;
+  label: string;
+  /** Icona del menu: quella di questa pagina */
+  icon: string;
+  members: { key: SectionKey; tab: string }[];
+}
+export const MENU_GROUPS: MenuGroup[] = [
+  { id: 'colloqui', label: 'Colloqui', icon: '/agenda', members: [{ key: 'agenda', tab: 'Calendario' }, { key: 'colloqui', tab: 'Slot' }] },
+  { id: 'soldi', label: 'Rette e fatture', icon: '/fatturazione', members: [{ key: 'rette', tab: 'Rette' }, { key: 'fatturazione', tab: 'Fatturazione' }, { key: 'economico', tab: 'Economico' }] },
+  { id: 'impostazioni', label: 'Impostazioni', icon: '/impostazioni', members: [{ key: 'impostazioni', tab: 'Generali' }, { key: 'classi', tab: 'Classi e maestre' }, { key: 'utenti', tab: 'Utenti' }, { key: 'permessi', tab: 'Permessi' }, { key: 'moduli', tab: 'Moduli' }] }
+];
+
+/** Voce del menu laterale: una pagina sola o un gruppo di pagine (con linguette). */
+export interface MenuEntry {
+  id: string;
+  /** Dove porta il clic: la prima pagina visibile del gruppo */
+  path: string;
+  label: string;
+  icon: string;
+  /** Pagine che accendono la voce */
+  paths: string[];
+  /** Linguette da mostrare in cima alla pagina (solo se il gruppo ha almeno due pagine visibili) */
+  tabs?: { path: string; label: string }[];
+}
+
+/** Costruisce il menu dalle sezioni visibili, nell'ordine di SECTIONS_MAP; un gruppo prende il posto della sua prima pagina. */
+export function buildMenu(visible: Section[]): MenuEntry[] {
+  const out: MenuEntry[] = [];
+  const done = new Set<string>();
+  for (const s of visible) {
+    const g = MENU_GROUPS.find((x) => x.members.some((m) => m.key === s.key));
+    if (!g) { out.push({ id: s.key, path: s.path, label: s.label, icon: s.path, paths: [s.path] }); continue; }
+    if (done.has(g.id)) continue;
+    done.add(g.id);
+    const pages = g.members
+      .map((m) => ({ m, sec: visible.find((v) => v.key === m.key) }))
+      .filter((x): x is { m: MenuGroup['members'][number]; sec: Section } => !!x.sec);
+    if (pages.length === 1) {
+      const p = pages[0].sec;
+      out.push({ id: p.key, path: p.path, label: p.label, icon: p.path, paths: [p.path] });
+      continue;
+    }
+    out.push({
+      id: g.id, path: pages[0].sec.path, label: g.label, icon: g.icon, paths: pages.map((p) => p.sec.path),
+      tabs: pages.map((p) => ({ path: p.sec.path, label: p.m.key === 'classi' && p.sec.label !== 'Classi' ? p.sec.label : p.m.tab }))
+    });
+  }
+  return out;
+}

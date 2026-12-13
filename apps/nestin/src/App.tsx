@@ -1,7 +1,7 @@
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { BrandMark, ChangePasswordScreen, ResetPasswordScreen, CloudAccount, DEMO_DATE, LoginScreen, isDemoMode, leaveDemoMode, useClasses, useClassesCloud, useCloud, useSchoolSectionsSync } from '@nestin/shared';
-import { ROLE_LABEL, SECTIONS_MAP } from './permissions';
+import { ROLE_LABEL, SECTIONS_MAP, buildMenu } from './permissions';
 import { Utenti } from './pages/Utenti';
 import { useStore, type Role } from './store';
 import { Dashboard } from './pages/Dashboard';
@@ -25,7 +25,7 @@ import { Agenda } from './pages/Agenda';
 import { AgendaSettimanale } from './pages/AgendaSettimanale';
 import { Permessi } from './pages/Permessi';
 import { Moduli } from './pages/Moduli';
-import { MenuButton, Sidebar, useSidebar } from './Sidebar';
+import { MenuButton, PageTabs, Sidebar, useSidebar } from './Sidebar';
 
 const ITEMS = SECTIONS_MAP;
 /** Vecchi indirizzi: la pagina Sezioni è stata unita a Moduli. */
@@ -52,6 +52,9 @@ export function App() {
   const visible = items.filter((i) => can(i.key));
   const current = items.find((i) => i.path === (LEGACY[pathname] ?? pathname)) ?? items[0];
   const allowed = visible.some((i) => i.path === current.path);
+  /** Menu con le voci accorpate; linguette se la pagina aperta fa parte di un gruppo. */
+  const menuItems = buildMenu(visible);
+  const tabs = allowed ? menuItems.find((m) => m.tabs && m.paths.includes(current.path))?.tabs : undefined;
   /** Prima sezione visibile: ci si torna se si apre una pagina non permessa. */
   const home = (visible.find((i) => i.key === 'panoramica') ?? visible.find((i) => i.key === 'colloqui') ?? visible[0])?.path ?? '/';
   /** Si entra solo dopo l'accesso; la modalità demo è possibile solo se il server non risponde. */
@@ -105,7 +108,7 @@ export function App() {
         {menu.isMobile && <div className="topstrip-row"><TopStrip compact dateLabel={shortDay} /></div>}
       </header>
       <div className={`shell${menu.expanded && !menu.isMobile ? '' : ' shell-mini'}`}>
-      <Sidebar items={visible} expanded={menu.expanded} isMobile={menu.isMobile} onNavigate={menu.closeMobile}>
+      <Sidebar items={menuItems} expanded={menu.expanded} isMobile={menu.isMobile} onNavigate={menu.closeMobile}>
         {menu.isMobile && <div className="row" style={{ gap: 12, alignItems: 'center' }}>{roleBox}{!staffLogged && accountBtn}<InstallApp /></div>}
       </Sidebar>
       <main className="page">
@@ -113,6 +116,7 @@ export function App() {
           <h1>{current.title}</h1>
           <div className="muted" style={{ marginTop: 2 }}>NestIN · <span style={{ textTransform: 'capitalize' }}>{today}</span>{staffLogged ? '' : ' · Demo con dati di esempio'}</div>
         </div>
+        {tabs && <PageTabs tabs={tabs} />}
         {syncError && <div className="badge warn" role="status" style={{ whiteSpace: 'normal', alignSelf: 'flex-start' }}>{syncError}</div>}
         {allowed ? (
           <Routes>

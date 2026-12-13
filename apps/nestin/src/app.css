@@ -387,3 +387,12 @@ button.dash-ag-row:hover .dash-ag-main b { text-decoration: underline; }
 .ag-side-h.ag-side-time { border-top-color: transparent; background: transparent; }
 .ag-side-time { position: sticky; left: 0; z-index: 1; background: #fff; padding: 6px 4px; font-variant-numeric: tabular-nums; }
 .ag-side-cell { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+
+/* Linguette delle voci accorpate (Colloqui, Rette e fatture, Impostazioni) */
+.page-tabs { position: relative; display: flex; gap: 6px; padding: 4px; background: #fff; border: 1px solid rgba(0,0,0,.06); border-radius: 16px; overflow-x: auto; scrollbar-width: none; align-self: flex-start; max-width: 100%; margin-top: -8px; }
+.page-tabs::-webkit-scrollbar { display: none; }
+.page-tabs a { min-height: 40px; padding: 0 16px; border-radius: 12px; display: inline-flex; align-items: center; font-size: 15px; font-weight: 700; color: var(--navy); text-decoration: none; white-space: nowrap; flex: none; }
+.page-tabs a:hover { background: var(--cream); }
+.page-tabs a.active { background: var(--navy); color: #fff; }
+.page-tabs a:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
+@media (max-width: 900px) { .page-tabs { align-self: stretch; } }

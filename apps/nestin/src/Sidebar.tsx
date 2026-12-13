@@ -1,7 +1,7 @@
-import { NavLink } from 'react-router-dom';
-import { useEffect, useState, type ReactNode } from 'react';
+import { NavLink, useLocation } from 'react-router-dom';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { usePref } from '@nestin/shared';
-import type { Section } from './permissions';
+import type { MenuEntry } from './permissions';
 
 /** Icone a tratto (24×24) per ogni sezione del menu. */
 export const ICONS: Record<string, string> = {
@@ -74,8 +74,9 @@ export function MenuButton({ expanded, onClick, close }: { expanded: boolean; on
 }
 
 export function Sidebar({ items, expanded, isMobile, onNavigate, children }: {
-  items: Section[]; expanded: boolean; isMobile: boolean; onNavigate: () => void; children?: ReactNode;
+  items: MenuEntry[]; expanded: boolean; isMobile: boolean; onNavigate: () => void; children?: ReactNode;
 }) {
+  const { pathname } = useLocation();
   const hidden = isMobile && !expanded;
   return (
     <>
@@ -90,9 +91,10 @@ export function Sidebar({ items, expanded, isMobile, onNavigate, children }: {
         )}
         <nav className="side-nav" aria-label="Sezioni">
           {items.map((i) => (
-            <NavLink key={i.path} to={i.path} end onClick={isMobile ? onNavigate : undefined}
-              title={expanded ? undefined : i.label} className={({ isActive }) => (isActive ? 'active' : '')}>
-              <NavIcon d={ICONS[i.path] ?? ICONS['/']} />
+            <NavLink key={i.id} to={i.path} end onClick={isMobile ? onNavigate : undefined}
+              title={expanded ? undefined : i.label} className={() => (i.paths.includes(pathname) ? 'active' : '')}
+              aria-current={i.paths.includes(pathname) ? 'page' : undefined}>
+              <NavIcon d={ICONS[i.icon] ?? ICONS['/']} />
               <span className="side-label">{i.label}</span>
             </NavLink>
           ))}
@@ -100,5 +102,24 @@ export function Sidebar({ items, expanded, isMobile, onNavigate, children }: {
         {children && <div className="side-foot">{children}</div>}
       </aside>
     </>
+  );
+}
+
+/** Linguette in cima a una pagina che fa parte di una voce accorpata (es. Colloqui: Calendario | Slot). */
+export function PageTabs({ tabs }: { tabs: { path: string; label: string }[] }) {
+  const { pathname } = useLocation();
+  const ref = useRef<HTMLElement>(null);
+  /** Su telefono le linguette scorrono: quella aperta resta in vista. */
+  useEffect(() => {
+    const el = ref.current?.querySelector<HTMLElement>('a.active');
+    const nav = ref.current;
+    if (el && nav) nav.scrollLeft = el.offsetLeft - (nav.clientWidth - el.offsetWidth) / 2;
+  }, [pathname]);
+  return (
+    <nav ref={ref} className="page-tabs" aria-label="Pagine di questa voce">
+      {tabs.map((t) => (
+        <NavLink key={t.path} to={t.path} end className={({ isActive }) => (isActive ? 'active' : '')}>{t.label}</NavLink>
+      ))}
+    </nav>
   );
 }
