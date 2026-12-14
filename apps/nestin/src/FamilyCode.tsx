@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { SCHOOL, familyCodeEmail, familyCodes, firstName, isAdmin, teachersOfKid, useClasses, useCloud, type FamilyCodeEmailResult, type FamilyCodeStatus } from '@nestin/shared';
 
-const NESTAPP_URL = 'https://loriscuba.github.io/NestIN/nestapp/';
+const NESTAPP_URL = 'https://nestapp.ipamedia.it/';
 const GUIDE_URL = `${NESTAPP_URL}#/guida`;
 const when = (iso: string) => new Date(iso).toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 

@@ -18,13 +18,12 @@ Piattaforma per la gestione di Asili Nido e Scuole Materne, divisa in due applic
 
 ## Demo online
 
-Ogni push su `main` pubblica le due app su GitHub Pages (workflow `.github/workflows/pages.yml`):
+Le due app sono pubblicate su Cloudflare Workers (un progetto per app, radice `apps/nestin` e `apps/nestapp`, configurazione in `wrangler.jsonc`), sul dominio `ipamedia.it`:
 
-- Pagina iniziale: `https://loriscuba.github.io/NestIN/`
-- NestIN: `https://loriscuba.github.io/NestIN/nestin/`
-- NestApp: `https://loriscuba.github.io/NestIN/nestapp/`
+- NestIN (personale): `https://nestin.ipamedia.it/`
+- NestApp (famiglie): `https://nestapp.ipamedia.it/`
 
-Prima volta: in *Settings → Pages* del repository scegliere **Source: GitHub Actions**.
+Il dominio è gestito su Cloudflare (DNS, inoltro email `info@ipamedia.it`); le email delle app partono da Brevo con il dominio autenticato. Il workflow `.github/workflows/pages.yml` pubblica ancora una copia su GitHub Pages.
 
 ## Avvio
 

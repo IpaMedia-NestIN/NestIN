@@ -23,7 +23,7 @@ La funzione `supabase/functions/family-code-email` manda le email con l'**API tr
 1. Brevo → **SMTP & API** → scheda **API Keys** → *Generate a new API key* (è diversa dalla SMTP key).
 2. Supabase → **Edge Functions → Secrets** → aggiungi:
    - `BREVO_API_KEY` = la chiave API di Brevo
-   - `MAIL_FROM` = il mittente verificato in Brevo (lo stesso del reset password)
+   - `MAIL_FROM` = il mittente verificato in Brevo (lo stesso del reset password: `nestin@ipamedia.it`)
    - `MAIL_FROM_NAME` = nome mostrato, es. `Pingu's English Savona` (facoltativo, predefinito `NestIN`)
 
 Le chiavi non vanno mai nel repository né in chat. Senza segreti NestIN mostra "L'invio email non è ancora configurato".
