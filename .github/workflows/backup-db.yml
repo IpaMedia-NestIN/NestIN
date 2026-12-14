@@ -1,14 +1,20 @@
-# Backup del database Supabase di NestIN, cifrato.
+# Backup del database Supabase di NestIN, cifrato, con prova di ripristino ogni volta.
 #
-# Parte a mano (Actions → "Backup database" → Run workflow) e ogni notte alle 02:30 UTC.
-# Il file è cifrato con una passphrase (AES-256) PRIMA di lasciare il runner: il repository è
-# pubblico e gli artifact dei repository pubblici sono scaricabili da chiunque abbia GitHub.
-# Senza la passphrase il file è illeggibile. Istruzioni e ripristino: docs/backup.md
+# Parte ogni notte (02:30 UTC; GitHub può ritardarla di qualche ora) e a mano:
+# Actions → "Backup database" → Run workflow. Guida completa: docs/backup.md
 #
-# Secrets del repository (Settings → Secrets and variables → Actions):
-#   SUPABASE_DB_URL     stringa di connessione "Session pooler" (porta 5432) del progetto, con la password del database
-#   BACKUP_PASSPHRASE   passphrase lunga per cifrare i backup (conservala anche fuori da GitHub!)
-# Se mancano, il workflow si ferma senza errore e lo scrive nel riepilogo.
+# 1. scripts/backup/backup.sh esporta app (public, private), account, trigger/storage/cron e file foto
+# 2. il backup viene CIFRATO con la chiave pubblica age (la chiave privata ce l'ha solo Loris:
+#    GitHub non può leggere i backup) e salvato negli artifact per 30 giorni
+# 3. scripts/backup/restore.sh lo ripristina in un Supabase locale usa e getta sul runner e confronta
+#    le righe di ogni tabella: se qualcosa non torna il run diventa rosso e GitHub manda una email
+#
+# Secrets / variables del repository (Settings → Secrets and variables → Actions):
+#   SUPABASE_DB_URL         (secret)   stringa "Session pooler" del progetto, con la password del database
+#   BACKUP_AGE_RECIPIENTS   (variable o secret) una o più chiavi pubbliche age (age1...), una per riga
+#   SUPABASE_URL            (variable, facoltativa) https://<ref>.supabase.co, per copiare le foto profilo
+#   SUPABASE_SERVICE_KEY    (secret, facoltativo)   chiave secret/service_role, per copiare le foto profilo
+#   BACKUP_PASSPHRASE       (secret, vecchio metodo) usata solo se manca BACKUP_AGE_RECIPIENTS
 name: Backup database
 
 on:
@@ -26,62 +32,109 @@ concurrency:
 jobs:
   backup:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     env:
       SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      BACKUP_AGE_RECIPIENTS: ${{ vars.BACKUP_AGE_RECIPIENTS || secrets.BACKUP_AGE_RECIPIENTS }}
       BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+      SUPABASE_URL: ${{ vars.SUPABASE_URL || secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+      PG_BIN: /usr/lib/postgresql/17/bin
     steps:
       - name: Controlla i secrets
-        id: check
         run: |
-          if [ -z "$SUPABASE_DB_URL" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "### Backup non eseguito" >> "$GITHUB_STEP_SUMMARY"
-            echo "Mancano i secrets SUPABASE_DB_URL e/o BACKUP_PASSPHRASE: vedi docs/backup.md." >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "ready=true" >> "$GITHUB_OUTPUT"
+          if [ -z "$SUPABASE_DB_URL" ] || { [ -z "$BACKUP_AGE_RECIPIENTS" ] && [ -z "$BACKUP_PASSPHRASE" ]; }; then
+            {
+              echo "### ❌ Backup NON eseguito"
+              echo "Mancano SUPABASE_DB_URL e/o la chiave pubblica BACKUP_AGE_RECIPIENTS."
+              echo "Finché mancano **non esiste nessun backup** del database. Istruzioni: docs/backup.md"
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::Backup non eseguito: mancano i secrets (vedi docs/backup.md)"
+            exit 1
           fi
 
-      - name: Installa pg_dump 17 (stessa versione del database)
-        if: steps.check.outputs.ready == 'true'
+      - uses: actions/checkout@v4
+
+      - name: Installa pg_dump 17 (stessa versione del database) e age
         run: |
           sudo install -d /usr/share/postgresql-common/pgdg
           sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
           echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt noble-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
           sudo apt-get update -qq
-          sudo apt-get install -y -qq postgresql-client-17
-          /usr/lib/postgresql/17/bin/pg_dump --version
+          sudo apt-get install -y -qq postgresql-client-17 age
+          $PG_BIN/pg_dump --version
 
-      - name: Esporta e cifra
-        if: steps.check.outputs.ready == 'true'
+      - name: Esporta il database
+        run: bash scripts/backup/backup.sh "$RUNNER_TEMP/backup"
+
+      - name: Cifra
+        id: enc
         run: |
           set -euo pipefail
           umask 077
-          PG=/usr/lib/postgresql/17/bin
           STAMP=$(date -u +%Y%m%d-%H%M)
-          WORK=$(mktemp -d)
-          # 1) Tabelle dell'app: struttura + dati + regole RLS (schemi public e private)
-          $PG/pg_dump "$SUPABASE_DB_URL" --format=custom --no-owner --no-privileges \
-            --schema=public --schema=private --file "$WORK/nestin-app.dump"
-          # 2) Account (solo dati): utenti e identità di Supabase Auth, per ricollegarli dopo un ripristino
-          $PG/pg_dump "$SUPABASE_DB_URL" --format=custom --data-only \
-            --table=auth.users --table=auth.identities --file "$WORK/nestin-auth.dump"
-          $PG/pg_restore --list "$WORK/nestin-app.dump" > /dev/null
-          tar -C "$WORK" -czf "$WORK/nestin-$STAMP.tar.gz" nestin-app.dump nestin-auth.dump
           mkdir -p out
-          gpg --batch --yes --pinentry-mode loopback --passphrase-fd 3 \
-            --symmetric --cipher-algo AES256 --s2k-digest-algo SHA512 --s2k-count 65011712 \
-            --output "out/nestin-$STAMP.tar.gz.gpg" "$WORK/nestin-$STAMP.tar.gz" 3<<<"$BACKUP_PASSPHRASE"
-          rm -rf "$WORK"
-          SIZE=$(du -h "out/nestin-$STAMP.tar.gz.gpg" | cut -f1)
-          echo "### Backup riuscito" >> "$GITHUB_STEP_SUMMARY"
-          echo "File \`nestin-$STAMP.tar.gz.gpg\` ($SIZE), cifrato AES-256. Conservato 30 giorni negli artifact di questo run." >> "$GITHUB_STEP_SUMMARY"
+          tar -C "$RUNNER_TEMP/backup" -czf "$RUNNER_TEMP/b.tar.gz" .
+          if [ -n "$BACKUP_AGE_RECIPIENTS" ]; then
+            printf '%s\n' "$BACKUP_AGE_RECIPIENTS" | tr -d '\r' | grep -E '^age1' > "$RUNNER_TEMP/recipients.txt"
+            FILE="nestin-$STAMP.tar.gz.age"
+            age --encrypt -R "$RUNNER_TEMP/recipients.txt" -o "out/$FILE" "$RUNNER_TEMP/b.tar.gz"
+            HOW="age, $(wc -l < "$RUNNER_TEMP/recipients.txt" | tr -d ' ') chiave/i pubblica/he"
+          else
+            FILE="nestin-$STAMP.tar.gz.gpg"
+            gpg --batch --yes --pinentry-mode loopback --passphrase-fd 3 \
+              --symmetric --cipher-algo AES256 --s2k-digest-algo SHA512 --s2k-count 65011712 \
+              --output "out/$FILE" "$RUNNER_TEMP/b.tar.gz" 3<<<"$BACKUP_PASSPHRASE"
+            HOW="gpg AES-256 con passphrase (vecchio metodo)"
+          fi
+          rm -f "$RUNNER_TEMP/b.tar.gz"
+          echo "file=$FILE" >> "$GITHUB_OUTPUT"
+          {
+            echo "### ✅ Backup salvato"
+            echo "\`$FILE\` ($(du -h "out/$FILE" | cut -f1)), cifrato con $HOW. Conservato 30 giorni negli artifact di questo run."
+            echo
+            echo '```'
+            cat "$RUNNER_TEMP/backup/manifest.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Salva il backup cifrato
-        if: steps.check.outputs.ready == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: nestin-backup-${{ github.run_id }}
-          path: out/*.gpg
+          path: out/${{ steps.enc.outputs.file }}
           retention-days: 30
           if-no-files-found: error
+
+      - name: Installa Supabase CLI (per la prova di ripristino)
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Prova di ripristino in un Supabase locale usa e getta
+        env:
+          SUPABASE_TELEMETRY_DISABLED: '1'
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/prova" && cd "$RUNNER_TEMP/prova"
+          supabase init --force > /dev/null
+          supabase start -x realtime,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor > /dev/null
+          cd "$GITHUB_WORKSPACE"
+          set +e
+          RESTORE_DB_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres \
+            bash scripts/backup/restore.sh "$RUNNER_TEMP/backup" 2>&1 | tee "$RUNNER_TEMP/prova.log"
+          RC=${PIPESTATUS[0]}
+          set -e
+          {
+            if [ "$RC" = 0 ]; then echo "### ✅ Prova di ripristino riuscita"; else echo "### ❌ Prova di ripristino FALLITA"; fi
+            echo '```'
+            grep -E 'tabelle controllate|DIVERSO|ERROR|STOP|ATTENZIONE|RIPRISTINO' "$RUNNER_TEMP/prova.log" | head -40
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$RC"
+
+      - name: Cancella i file in chiaro dal runner
+        if: always()
+        run: |
+          rm -rf "$RUNNER_TEMP/backup" "$RUNNER_TEMP/recipients.txt"
+          (cd "$RUNNER_TEMP/prova" 2>/dev/null && supabase stop --no-backup > /dev/null 2>&1) || true
