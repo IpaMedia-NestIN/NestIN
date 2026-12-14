@@ -1,0 +1,88 @@
+# Ripristino di un backup su un progetto Supabase NUOVO (emergenza o cambio di account).
+# Solo a mano: Actions → "Ripristino database" → Run workflow. Guida: docs/backup.md
+#
+# Serve aggiungere, solo per il tempo del ripristino, questi secrets (poi si cancellano):
+#   RESTORE_DB_URL        stringa "Session pooler" del progetto NUOVO (destinazione)
+#   BACKUP_AGE_KEY        chiave privata age (AGE-SECRET-KEY-1...) — per i vecchi .gpg: BACKUP_PASSPHRASE
+#   RESTORE_SERVICE_KEY   (facoltativo) chiave secret del progetto nuovo, per ricaricare le foto profilo
+# e, se si vogliono ricaricare le foto, la variable RESTORE_SUPABASE_URL = https://<ref-nuovo>.supabase.co
+#
+# Lo script si rifiuta di scrivere su un database che ha già tabelle o account: non può
+# sovrascrivere il database in uso.
+name: Ripristino database
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Numero del run di 'Backup database' da ripristinare (nell'indirizzo: /actions/runs/NUMERO)"
+        required: true
+      conferma:
+        description: "Scrivi RIPRISTINA per confermare"
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: restore-db
+  cancel-in-progress: false
+
+jobs:
+  restore:
+    if: github.event.inputs.conferma == 'RIPRISTINA'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      RESTORE_DB_URL: ${{ secrets.RESTORE_DB_URL }}
+      BACKUP_AGE_KEY: ${{ secrets.BACKUP_AGE_KEY }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+      RESTORE_SUPABASE_URL: ${{ vars.RESTORE_SUPABASE_URL || secrets.RESTORE_SUPABASE_URL }}
+      RESTORE_SERVICE_KEY: ${{ secrets.RESTORE_SERVICE_KEY }}
+      PG_BIN: /usr/lib/postgresql/17/bin
+    steps:
+      - name: Controlla i secrets
+        run: |
+          if [ -z "$RESTORE_DB_URL" ] || { [ -z "$BACKUP_AGE_KEY" ] && [ -z "$BACKUP_PASSPHRASE" ]; }; then
+            echo "::error::Mancano RESTORE_DB_URL e/o BACKUP_AGE_KEY (vedi docs/backup.md)"
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      - name: Installa pg_restore 17 e age
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt noble-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-17 age
+
+      - name: Scarica il backup cifrato
+        uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ github.event.inputs.run_id }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/scaricato
+
+      - name: Decifra e ripristina
+        run: |
+          set -euo pipefail
+          umask 077
+          FILE=$(find "$RUNNER_TEMP/scaricato" -type f \( -name '*.age' -o -name '*.gpg' \) | head -1)
+          [ -n "$FILE" ] || { echo "::error::Nel run ${{ github.event.inputs.run_id }} non c'è un backup"; exit 1; }
+          echo "Backup: $(basename "$FILE")"
+          case "$FILE" in
+            *.age)
+              printf '%s\n' "$BACKUP_AGE_KEY" | tr -d '\r' > "$RUNNER_TEMP/key.txt"
+              AGE_KEY_FILE="$RUNNER_TEMP/key.txt" bash scripts/backup/restore.sh "$FILE" ;;
+            *.gpg)
+              gpg --batch --yes --pinentry-mode loopback --passphrase-fd 3 --decrypt \
+                --output "$RUNNER_TEMP/b.tar.gz" "$FILE" 3<<<"$BACKUP_PASSPHRASE"
+              bash scripts/backup/restore.sh "$RUNNER_TEMP/b.tar.gz" ;;
+          esac
+
+      - name: Cancella chiave e file in chiaro
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/key.txt" "$RUNNER_TEMP/b.tar.gz" "$RUNNER_TEMP/scaricato"
