@@ -21,10 +21,10 @@ const cors = {
 };
 const json = (body: unknown, status = 200, withCors = false) =>
   new Response(JSON.stringify(body), { status, headers: { ...(withCors ? cors : {}), 'Content-Type': 'application/json' } });
-const APP_URL = 'https://loriscuba.github.io/NestIN/nestapp/#';
+const APP_URL = 'https://nestapp.ipamedia.it/#';
 /** Solo percorsi interni dell'app ("/avvisi/12"), altrimenti la pagina iniziale. */
 const safeLink = (l: unknown) => (typeof l === 'string' && /^\/[a-z0-9/_-]*$/i.test(l) ? l : '/');
-const NESTIN_URL = 'https://loriscuba.github.io/NestIN/nestin/#';
+const NESTIN_URL = 'https://nestin.ipamedia.it/#';
 const fmtDate = (iso: string) =>
   new Date(iso + 'T12:00:00Z').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
 
@@ -50,7 +50,7 @@ Deno.serve(async (req) => {
   if (body.action === 'public-key') return json({ publicKey: vapid_public }, 200, true);
   if (req.headers.get('x-push-secret') !== cfg.data.secret) return json({ error: 'Non autorizzato.' }, 401);
   // Apple (web.push.apple.com) vuole come soggetto un URL o un mailto valido: usiamo l'indirizzo dell'app.
-  webpush.setVapidDetails('https://loriscuba.github.io/NestIN/', vapid_public!, vapid_private!);
+  webpush.setVapidDetails('mailto:info@ipamedia.it', vapid_public!, vapid_private!);
 
   /** Manda la notifica a tutti i dispositivi dell'utente; toglie le iscrizioni scadute. */
   const sendToUser = async (userId: string, payload: Record<string, string>, url: string) => {

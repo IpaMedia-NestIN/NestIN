@@ -19,7 +19,7 @@ L'email la manda Supabase. Per usare Brevo va impostato l'SMTP personalizzato ne
 
 ## 1. Brevo
 
-1. Brevo → **Senders, Domains & Dedicated IPs** → aggiungi e verifica il mittente (es. `noreply@tuodominio.it`).
+1. Brevo → **Senders, Domains & Dedicated IPs** → aggiungi e verifica il mittente (per NestIN: `nestin@ipamedia.it`, dominio `ipamedia.it` già autenticato in Brevo).
    Meglio autenticare il dominio (record DKIM/DMARC) per non finire nello spam.
 2. Brevo → **SMTP & API** → scheda **SMTP**: annota *SMTP server* `smtp-relay.brevo.com`, *Port* `587`,
    *Login* (tipo `xxxx@smtp-brevo.com`) e crea una **SMTP key** (è la password).
@@ -42,9 +42,10 @@ Poi in **Authentication → Rate Limits** si può alzare il limite di email all'
 
 ## 3. Supabase → Authentication → URL Configuration
 
-- **Site URL**: `https://loriscuba.github.io/NestIN/nestin/`
+- **Site URL**: `https://nestin.ipamedia.it/`
 - **Redirect URLs** (aggiungi):
-  - `https://loriscuba.github.io/NestIN/**`
+  - `https://nestin.ipamedia.it/**`
+  - `https://nestapp.ipamedia.it/**`
   - `http://localhost:5173/**` (solo per provare in locale)
 
 ## 4. Supabase → Authentication → Emails → Templates → Reset password
