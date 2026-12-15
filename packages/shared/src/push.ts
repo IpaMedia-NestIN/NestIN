@@ -28,7 +28,7 @@ export const prefetchVapid = () => { void vapidKey(); };
 
 export type PushSupport =
   | 'ok'            // si può chiedere il permesso
-  | 'ios-install'   // iPhone in Safari: prima va aggiunta alla schermata Home
+  | 'ios-install'   // iPhone nel browser: prima va aggiunta alla schermata Home
   | 'unsupported';  // browser senza notifiche push
 
 export const isIos = (): boolean =>

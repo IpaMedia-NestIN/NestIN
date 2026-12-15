@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { useCloud, usePref } from '@nestin/shared';
-import { openInstallGuide } from './install';
+import { IosShareStep, useCloud, usePref } from '@nestin/shared';
+import { detectDevice, openInstallGuide } from './install';
 import { PUSH_OFF_PREF, enablePush, permission, prefetchVapid, pushSupport } from './push';
 
 const LATER_DAYS = 7;
@@ -16,7 +16,7 @@ export const notifyWanted = (): boolean => {
 /**
  * Popup "Vuoi un promemoria 2 giorni prima del colloquio?".
  * Compare da solo alla prima apertura dopo l'accesso (e di nuovo dopo 7 giorni se si sceglie "Non ora").
- * Su iPhone in Safari spiega prima come aggiungere l'app alla schermata Home: senza, iOS non manda notifiche.
+ * Su iPhone (Safari, Chrome, Firefox o Edge: il browser si riconosce) spiega prima come aggiungere l'app alla schermata Home: senza, iOS non manda notifiche.
  */
 export function NotifyPrompt() {
   const [open, setOpen] = useState(false);
@@ -64,8 +64,8 @@ export function NotifyPrompt() {
           <>
             <div>Su iPhone le notifiche arrivano solo se NestApp è sulla schermata Home. Ci vuole un attimo:</div>
             <ol className="ios-steps">
-              <li>Toccate <b>Condividi</b> (il quadrato con la freccia in su) in basso in Safari.</li>
-              <li>Scegliete <b>Aggiungi alla schermata Home</b>, poi <b>Aggiungi</b>.</li>
+              <li><IosShareStep browser={detectDevice().browser} /></li>
+              <li>Scorrete e scegliete <b>Aggiungi alla schermata Home</b>, poi <b>Aggiungi</b>.</li>
               <li>Aprite NestApp dall’icona sulla Home, rientrate con il codice e toccate <b>Attiva notifiche</b>.</li>
             </ol>
             <button className="pbtn primary" onClick={() => { notNow(); openInstallGuide(); }}>Apri la guida completa</button>

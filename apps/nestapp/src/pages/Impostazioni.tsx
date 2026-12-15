@@ -56,7 +56,7 @@ export function NotifySettings() {
       {st === 'on' && <button className="pbtn outline" disabled={busy} onClick={turnOff}>{busy ? 'Attendere…' : 'Disattiva notifiche'}</button>}
       {st === 'off' && <button className="pbtn primary" disabled={busy} onClick={turnOn}>{busy ? 'Attivo…' : 'Attiva notifiche'}</button>}
       {st === 'ios-install' && <div className="small">Su iPhone le notifiche arrivano solo se NestApp è installata sulla schermata Home e aperta da lì: seguite la guida qui sotto.</div>}
-      {st === 'unsupported' && <div className="small">Questo browser non riceve notifiche. Usate Chrome su Android, o su iPhone Safari con l’app installata.</div>}
+      {st === 'unsupported' && <div className="small">Questo browser non riceve notifiche. Usate Chrome su Android, o su iPhone con l’app aggiunta alla schermata Home (da Safari, Chrome, Firefox o Edge).</div>}
       {st === 'blocked' && (
         <div className="small" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           <div>Le notifiche sono state bloccate. Per sbloccarle:</div>
