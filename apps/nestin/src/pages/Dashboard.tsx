@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import {
-  BOOKING_META, MENU_WEEK, teacherColor, SCHEDULE, SCHOOL_MONTHS, SECTIONS, SECTION_IDS, classSchedule, classShortName, eur, fmtDate, invoiceDeadline, itDate, groupName, loadMeTeacher,
+  BOOKING_META, MENU_WEEK, teacherColor, SCHEDULE, SCHOOL_MONTHS, SECTIONS, classSchedule, classShortName, eur, fmtDate, invoiceDeadline, itDate, groupName, loadMeTeacher,
   meetingsToday, monthOf, num, realToday, rettaOf, slotOfTeacher, useClasses, useCloud, useMeetings
 } from '@nestin/shared';
 import { useStore } from '../store';
@@ -24,8 +24,6 @@ type AgendaItem = {
   title: string; meta: string; color?: string; to?: string; status?: { label: string; cls: string };
 };
 
-const BAR = new Proxy({} as Record<string, string>, { get: (_t, id) => `var(--${String(id)})` });
-
 /**
  * Panoramica: ogni riquadro compare solo se il suo modulo è acceso e il ruolo lo può vedere
  * (can(key) = modulo acceso + sezione visibile + permesso del ruolo). I dati arrivano da Supabase
@@ -45,7 +43,6 @@ export function Dashboard() {
   const menuDay = weekday <= 5 ? MENU_WEEK[weekday - 1] : MENU_WEEK[0];
   const menuTitle = weekday <= 5 ? 'Menù di oggi' : 'Menù di lunedì';
 
-  const showPresenze = can('presenze');
   // L'Insegnante riceve i corsi senza prezzi (staff_courses): li vede anche lei.
   const showCorsi = can('corsi') || can('fatturazione') || courses.length > 0;
   const showColloqui = can('agenda') || can('colloqui');
@@ -61,11 +58,6 @@ export function Dashboard() {
   /** Da fare: i task aperti, prima quelli per me o per tutti, poi per scadenza (al massimo 6). */
   const openTasks = showTask ? tasks.filter((t) => !t.doneAt) : [];
   const dashTasks = [...openTasks].sort((a, b) => Number(!!a.assignedTo && a.assignedTo !== myId) - Number(!!b.assignedTo && b.assignedTo !== myId)).slice(0, 6);
-
-  /** Riquadri delle presenze: per sezione, oppure per classe se la scuola usa solo le classi. */
-  const groups = cls.structure === 'solo_classi'
-    ? cls.classes.map((c) => ({ key: `c${c.id}`, sec: c.sec, tag: 'Classe', name: c.name, desc: '', all: kids.filter((k) => c.kidIds.includes(k.id)) }))
-    : SECTION_IDS.map((id) => ({ key: id, sec: id, tag: SECTIONS[id].tag, name: SECTIONS[id].name, desc: SECTIONS[id].desc, all: kids.filter((k) => k.sec === id) }));
 
   // Corsi di oggi
   const todayCourses = showCorsi ? coursesOn(courses, weekday) : [];
@@ -148,23 +140,6 @@ export function Dashboard() {
 
   return (
     <section className="stack" style={{ gap: 24 }}>
-      {showPresenze && (
-        <div className="grid3">
-          {groups.map((g) => {
-            const pres = g.all.filter((k) => k.present).length;
-            return (
-              <button key={g.key} className="section-card" onClick={() => nav('/presenze', { state: { sec: g.sec } })}>
-                <span className={`badge ${g.sec ?? ''}`} style={{ alignSelf: 'flex-start' }}>{g.tag}</span>
-                <span className="big" style={{ fontSize: 32 }}>{g.name}</span>
-                {g.desc && <span className="muted small">{g.desc}</span>}
-                <span style={{ fontSize: 17 }}><b>{pres}</b> presenti su {g.all.length}</span>
-                <span className="bar"><span style={{ background: g.sec ? BAR[g.sec] : 'var(--navy)', width: (g.all.length ? Math.round((pres / g.all.length) * 100) : 0) + '%' }} /></span>
-              </button>
-            );
-          })}
-        </div>
-      )}
-
       {hasMoney && (
         <div className="grid4">
           {showRette && (
@@ -309,7 +284,7 @@ export function Dashboard() {
       </div>
       )}
 
-      {!showPresenze && !hasMoney && !showAgenda && !showGiornata && !hasTodo && !showMenu && (
+      {!hasMoney && !showAgenda && !showGiornata && !hasTodo && !showMenu && (
         <div className="card muted">Per il tuo ruolo non ci sono ancora riquadri da mostrare: i moduli accesi e i permessi li decide l’Amministratore.</div>
       )}
     </section>
