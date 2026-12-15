@@ -139,3 +139,17 @@ Gli utenti dovranno rientrare (le sessioni aperte non vengono copiate).
 
 Gli artifact durano 30 giorni. Prima di un cambio importante (es. la migrazione) scarica il file
 `.age` e tienilo in un posto con accesso limitato: resta cifrato, si apre solo con la chiave privata.
+
+## Migrazione su un altro progetto (es. nuovo account)
+
+Workflow **Migrazione database** (`migrate-db.yml`): esporta dal progetto vecchio (`SUPABASE_DB_URL`) e
+ripristina subito nel nuovo con gli stessi script, senza passare da un file cifrato. Poi aggiorna in
+`private.call_push` l'indirizzo di `push-send`, pubblica le Edge Functions (se c'è il secret
+`SUPABASE_ACCESS_TOKEN` dell'account nuovo) e spegne il promemoria pg_cron nel vecchio.
+
+1. Su GitHub: Secret `RESTORE_DB_URL` (Session pooler del nuovo), Variable `RESTORE_SUPABASE_URL`,
+   Secret `RESTORE_SERVICE_KEY` (foto) e, facoltativo, Secret `SUPABASE_ACCESS_TOKEN`.
+2. **Actions → Migrazione database → Run workflow**, scrivi `MIGRA`.
+3. Restano a mano: secrets delle Edge Functions (Brevo), impostazioni Auth, chiavi delle app.
+4. Alla fine cancella `RESTORE_*` e `SUPABASE_ACCESS_TOKEN`, e metti in `SUPABASE_DB_URL` il nuovo
+   progetto così i backup notturni ripartono da lì.
