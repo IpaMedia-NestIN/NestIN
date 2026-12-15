@@ -92,19 +92,26 @@ export function useCloudCatalog(
 ) {
   const cloud = useCloud();
   /** Amministratore: anagrafica, intestatari, listino e iscrizioni. Insegnante: solo i bambini. */
-  const staff = cloud.role === 'staff' && full && !!supabase;
-  const teacher = cloud.role === 'staff' && !full && !!supabase;
+  const ready = cloud.role === 'staff' && !cloud.mustChangePassword && !!cloud.userId && !!supabase;
+  const staff = ready && full;
+  const teacher = ready && !full;
   /** Ultimo stato noto di Supabase: serve a capire cosa è cambiato in locale. */
   const snap = useRef<{ courses: Course[]; enrollments: Record<number, number[]>; kidIds: Set<number> } | null>(null);
 
   useEffect(() => {
     if (!teacher) return;
     let alive = true;
-    fetchKids().then((k) => { if (alive) { apply({ kids: k.kids }); onError(null); } },
-      () => onError('Supabase non risponde: non riesco a leggere i dati. Riprova tra poco.'));
-    // Corsi dei bambini (nome e orario, niente prezzi): se la funzione manca o il ruolo non può, restano vuoti.
-    fetchCoursesNoPrice().then((c) => { if (alive) apply(c); }, () => {});
-    return () => { alive = false; };
+    const load = () => {
+      fetchKids().then((k) => { if (alive) { apply({ kids: k.kids }); onError(null); } },
+        () => { if (alive) onError('Supabase non risponde: non riesco a leggere i dati. Riprova tra poco.'); });
+      // Corsi dei bambini (nome e orario, niente prezzi): se la funzione manca o il ruolo non può, restano vuoti.
+      fetchCoursesNoPrice().then((c) => { if (alive) apply(c); }, () => {});
+    };
+    load();
+    // Bambini visibili alla maestra: cambiano con le sue classi/bambini e con l'impostazione
+    // «Le maestre vedono solo i propri bambini», quindi si rileggono quando cambiano.
+    const off = subscribeTables('teacherKids', ['kids', 'class_kids', 'teacher_links', 'school_prefs', 'enrollments'], load);
+    return () => { alive = false; off(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [teacher, cloud.userId]);
 

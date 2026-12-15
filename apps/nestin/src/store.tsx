@@ -5,7 +5,7 @@ import {
   COSTI_DEFAULT, DEMO_DATE_SHORT, INITIAL_ABSENCES_MON, INITIAL_DIARY, INITIAL_DIARY_FLAGS, INITIAL_KIDS, INITIAL_NOTICES, INITIAL_PAY, MEAL_COST_DEFAULT,
   type DiaryEntry, type DiaryFlags, type Kid, type Notice, type NoticeTarget, type PayStatus
 } from '@nestin/shared';
-import { SECTION_IDS, classActions, effectiveEnrollments, useClasses, type CourseLink, etaDa, billState as billStateOf, buildNotice, invoiceFromNotice, noticeKey, realToday, supabase, useCloud, useIssuedInvoices, usePaymentNotices, type BillState, type Invoice, type PaymentNotice } from '@nestin/shared';
+import { SECTION_IDS, classActions, effectiveEnrollments, kidsOfTeacher, loadMeTeacher, useClasses, useTeacherOwnKids, type CourseLink, etaDa, billState as billStateOf, buildNotice, invoiceFromNotice, noticeKey, realToday, supabase, useCloud, useIssuedInvoices, usePaymentNotices, type BillState, type Invoice, type PaymentNotice } from '@nestin/shared';
 import type { ImportedInvoice } from './importXml';
 import { useCloudCatalog, type CloudCatalog } from './cloudSync';
 import { usePerms, type PermKey } from './permissions';
@@ -197,11 +197,21 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   };
   /** Demo senza server: le presenze segnate (anche da Agenda settimanale) stanno in attendance.ts. */
   const demoAttVer = useDemoAttendanceVersion();
+  /**
+   * «Le maestre vedono solo i propri bambini»: con l'accesso lo fa il database (RLS), qui sotto solo la demo
+   * senza server, per mostrare alla maestra di prova la stessa vista.
+   */
+  const [ownKidsOnly] = useTeacherOwnKids();
+  const demoTeacherKids = cloud.role !== 'staff' && role === 'maestra' && ownKidsOnly && !can('fatturazione') && !can('classi') && !can('bambini_modifica')
+    ? new Set(kidsOfTeacher(cls, loadMeTeacher()))
+    : null;
+  const demoKey = demoTeacherKids ? [...demoTeacherKids].join(',') : '';
   const kidsView = useMemo(() => {
-    if (att) return kids.map((k) => ({ ...k, present: att[k.id]?.present ?? false, ingresso: att[k.id]?.ingresso ?? '—' }));
+    const base = demoTeacherKids ? kids.filter((k) => demoTeacherKids.has(k.id)) : kids;
+    if (att) return base.map((k) => ({ ...k, present: att[k.id]?.present ?? false, ingresso: att[k.id]?.ingresso ?? '—' }));
     const d = demoAttendanceToday();
-    return kids.map((k) => (d[k.id] ? { ...k, present: d[k.id].present, ingresso: d[k.id].ingresso } : k));
-  }, [kids, att, demoAttVer]); // eslint-disable-line react-hooks/exhaustive-deps
+    return base.map((k) => (d[k.id] ? { ...k, present: d[k.id].present, ingresso: d[k.id].ingresso } : k));
+  }, [kids, att, demoAttVer, demoKey]); // eslint-disable-line react-hooks/exhaustive-deps
   /** Personale collegato: anagrafica, listino e iscrizioni da Supabase (nel browser non si salva niente). */
   const applyCloud = (c: Partial<CloudCatalog>) => {
     if (c.kids) setKids(c.kids);

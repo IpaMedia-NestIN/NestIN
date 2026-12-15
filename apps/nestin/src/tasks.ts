@@ -90,7 +90,7 @@ export function useTasks() {
     });
     const off = subscribeTables('tasks', ['tasks'], load);
     return () => { alive = false; off(); };
-  }, [live, cloud.name]);
+  }, [live, cloud.name, cloud.userId]);
 
   const reloadAfter = async (p: PromiseLike<{ error: { message: string } | null }>): Promise<string | null> => {
     const { error: e } = await p;
