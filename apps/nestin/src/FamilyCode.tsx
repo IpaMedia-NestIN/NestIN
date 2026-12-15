@@ -101,34 +101,16 @@ export function waSendLink(phone: string | null, text: string): string {
   return `https://api.whatsapp.com/send?${phone ? `phone=${phone}&` : ''}text=${encodeURIComponent(text)}`;
 }
 
-/** Sul computer: WhatsApp Web direttamente sulla chat, senza la pagina "Apri l'app / Continua su WhatsApp Web". */
-export function waWebLink(phone: string | null, text: string): string {
-  return `https://web.whatsapp.com/send?${phone ? `phone=${phone}&` : ''}text=${encodeURIComponent(text)}`;
-}
-
-/** Sul computer: l'app WhatsApp installata (Windows/Mac), che si usa già aperta senza aprire schede nel browser. */
+/** Sul computer: l'app WhatsApp installata (Windows/Mac). WhatsApp Web non si usa: apre una scheda nuova a ogni invio. */
 export function waAppLink(phone: string | null, text: string): string {
   return `whatsapp://send?${phone ? `phone=${phone}&` : ''}text=${encodeURIComponent(text)}`;
 }
 
-/**
- * Nome fisso della scheda. Nota: WhatsApp Web si isola dalla pagina che lo apre (Cross-Origin-Opener-Policy),
- * quindi il browser non riesce a riusare la scheda e ne apre una nuova a ogni invio. Senza schede: App WhatsApp.
- */
-const WA_WINDOW = 'nestin-whatsapp';
-const WA_PREF = 'nestin.whatsappComputer';
-type WaTarget = 'web' | 'app';
 const isPhone = () => typeof navigator !== 'undefined' && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
-const loadWaTarget = (): WaTarget => {
-  try { return localStorage.getItem(WA_PREF) === 'app' ? 'app' : 'web'; } catch { return 'web'; }
-};
 
-/** Apre WhatsApp nel modo giusto per il dispositivo (vedi i link sopra). */
-export function openWhatsApp(phone: string | null, text: string, target: WaTarget) {
-  if (isPhone()) { window.location.href = waSendLink(phone, text); return; }
-  if (target === 'app') { window.location.href = waAppLink(phone, text); return; }
-  const w = window.open(waWebLink(phone, text), WA_WINDOW);
-  if (w) w.focus(); else window.location.href = waWebLink(phone, text);
+/** Apre WhatsApp: sul telefono con api.whatsapp.com, sul computer nell'app installata. */
+export function openWhatsApp(phone: string | null, text: string) {
+  window.location.href = isPhone() ? waSendLink(phone, text) : waAppLink(phone, text);
 }
 
 export function FamilyCode({ kidId, kidName, contatto, emails = [] }: { kidId: number; kidName: string; contatto?: string; emails?: string[] }) {
@@ -141,7 +123,6 @@ export function FamilyCode({ kidId, kidName, contatto, emails = [] }: { kidId: n
   const [copied, setCopied] = useState(false);
   /** Invio per email del codice appena generato: null = non ancora, '' = inviata, altrimenti l'errore */
   const [mail, setMail] = useState<{ busy: boolean; msg: string | null; to?: string[] }>({ busy: false, msg: null });
-  const [waTarget, setWaTarget] = useState<WaTarget>(loadWaTarget);
   const admin = isAdmin(cloud);
 
   useEffect(() => {
@@ -180,11 +161,6 @@ export function FamilyCode({ kidId, kidName, contatto, emails = [] }: { kidId: n
     });
     setMail({ busy: false, msg: emailOutcome(r) ?? '', to: r.to });
   };
-  const chooseWaTarget = (t: WaTarget) => {
-    setWaTarget(t);
-    try { localStorage.setItem(WA_PREF, t); } catch { /* ignore */ }
-  };
-  const phoneDevice = isPhone();
   const copy = async () => {
     try { await navigator.clipboard.writeText(message); setCopied(true); } catch { /* ignore */ }
   };
@@ -203,7 +179,7 @@ export function FamilyCode({ kidId, kidName, contatto, emails = [] }: { kidId: n
           <div style={{ fontSize: 30, fontWeight: 800, letterSpacing: 4, fontFamily: 'ui-monospace, monospace' }}>{fmt(code)}</div>
           <div className="small" style={{ wordBreak: 'break-all' }}>Link diretto: {link}</div>
           <div className="row wrap" style={{ gap: 8 }}>
-            <button className="btn small" onClick={() => openWhatsApp(phone, message, waTarget)} style={{ background: '#1f8f4e', borderColor: '#1f8f4e', color: '#fff' }}>
+            <button className="btn small" onClick={() => openWhatsApp(phone, message)} style={{ background: '#1f8f4e', borderColor: '#1f8f4e', color: '#fff' }}>
               Invia su WhatsApp
             </button>
             {emails.length > 0 && (
@@ -221,22 +197,6 @@ export function FamilyCode({ kidId, kidName, contatto, emails = [] }: { kidId: n
               ? <>WhatsApp si apre sulla chat del contatto principale ({contatto}): controllate il messaggio e premete Invia.</>
               : 'Nessun cellulare nel contatto principale: WhatsApp vi chiederà a chi mandarlo.'}
           </div>
-          {!phoneDevice && (
-            <div className="small row wrap" style={{ gap: 12, alignItems: 'center' }}>
-              <span className="muted">Su questo computer usate:</span>
-              <label style={{ cursor: 'pointer' }}>
-                <input type="radio" name="wa-target" checked={waTarget === 'web'} onChange={() => chooseWaTarget('web')} /> WhatsApp Web (nuova scheda)
-              </label>
-              <label style={{ cursor: 'pointer' }}>
-                <input type="radio" name="wa-target" checked={waTarget === 'app'} onChange={() => chooseWaTarget('app')} /> App WhatsApp (consigliata)
-              </label>
-              <span className="muted" style={{ flexBasis: '100%' }}>
-                {waTarget === 'web'
-                  ? 'WhatsApp Web apre una scheda nuova a ogni invio (WhatsApp non permette di riusare quella già aperta). Chiudete le schede vecchie, oppure scegliete App WhatsApp: si apre nell’app già aperta, senza schede.'
-                  : 'Il messaggio si apre nell’app WhatsApp del computer, se è installata.'}
-              </span>
-            </div>
-          )}
           <details className="small">
             <summary style={{ cursor: 'pointer' }}>Vedi il messaggio</summary>
             <div style={{ whiteSpace: 'pre-wrap', marginTop: 6, wordBreak: 'break-word' }}>{message}</div>
