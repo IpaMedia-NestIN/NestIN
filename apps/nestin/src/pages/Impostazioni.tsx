@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ASSIGN_MODE_LABEL, COURSE_LINKS, SCHOOL, STRUCTURES, showSections, useAutoConfirm, useChangeDays, useClasses, type AssignMode } from '@nestin/shared';
+import { ASSIGN_MODE_LABEL, COURSE_LINKS, SCHOOL, STRUCTURES, showSections, useAutoConfirm, useChangeDays, useClasses, useTeacherOwnKids, type AssignMode } from '@nestin/shared';
 import { SezioniScuola } from './SezioniScuola';
 
 const MODES: { id: AssignMode; desc: string }[] = [
@@ -73,6 +73,7 @@ export function Impostazioni() {
           {c.source === 'admin' ? ' Salvato su Supabase.' : c.source === 'local' ? ' Demo senza server: non viene salvato.' : ''}
         </div>
       </div>
+      <MaestreSoloPropri local={c.source === 'local'} mode={c.mode} />
       <div className="card">
         <h2>Come si collegano i corsi</h2>
         <div className="muted">Decide come si assegnano i corsi del listino e quindi cosa entra nella scheda del bambino, nella Panoramica e nelle fatture.</div>
@@ -136,6 +137,32 @@ function ColloquiGenitori({ local }: { local: boolean }) {
       </label>
       <div className="small muted">
         Le nuove prenotazioni restano possibili fino a 2 giorni prima. Con 0 i genitori possono cambiare fino al giorno stesso.
+        {local ? ' Demo senza server: non viene salvato.' : ' Salvato su Supabase.'}
+      </div>
+    </div>
+  );
+}
+
+/** «Le maestre vedono solo i propri bambini»: sì/no, applicato dal database (regole RLS). */
+function MaestreSoloPropri({ local, mode }: { local: boolean; mode: AssignMode }) {
+  const [own, setOwn] = useTeacherOwnKids();
+  const whose = mode === 'kid' ? 'i bambini a lei assegnati' : 'i bambini delle classi a lei assegnate';
+  return (
+    <div className="card">
+      <h2>Cosa vedono le maestre</h2>
+      <label className="row" style={{ gap: 10, alignItems: 'flex-start', cursor: 'pointer' }}>
+        <input type="checkbox" checked={own} onChange={(e) => setOwn(e.target.checked)} style={{ marginTop: 3 }} />
+        <span>
+          <b>Le maestre vedono solo i propri bambini</b>
+          <div className="small muted">
+            {own
+              ? `Sì: ogni Insegnante vede solo ${whose}, in Bambini, Presenze, Diario, Colloqui, Panoramica e in tutte le altre pagine. Gli altri bambini non arrivano proprio al suo telefono o computer.`
+              : 'No: ogni Insegnante vede tutti i bambini della scuola. Spostare o assegnare colloqui resta comunque possibile solo per i propri bambini.'}
+          </div>
+        </span>
+      </label>
+      <div className="small muted">
+        Vale per il ruolo Insegnante. Gli Amministratori, e le Insegnanti a cui in Permessi date Fatturazione, Classi o «Inserire e modificare bambini», vedono sempre tutti i bambini.
         {local ? ' Demo senza server: non viene salvato.' : ' Salvato su Supabase.'}
       </div>
     </div>

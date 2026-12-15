@@ -118,7 +118,13 @@ async function resolve(): Promise<void> {
     const staff = await supabase.from('staff').select('role, active, name, is_superuser, must_change_password').eq('user_id', user.id).maybeSingle();
     if (staff.error) throw staff.error;
     if (staff.data && !staff.data.active) return set({ ...base, role: 'other', kidIds: [], error: 'Questo account è disattivato.' });
-    if (staff.data) return set({ ...base, role: 'staff', staffRole: staff.data.role as StaffRole, superuser: staff.data.is_superuser === true, mustChangePassword: staff.data.must_change_password === true, name: staff.data.name || undefined, kidIds: [] });
+    if (staff.data) {
+      const mustChangePassword = staff.data.must_change_password === true;
+      // Con la password provvisoria il database non dà ancora dati (is_staff() è falso): niente userId,
+      // così tutto ciò che si carica "per utente" riparte da capo quando la password è cambiata.
+      // Prima i dati letti con la password provvisoria restavano vuoti fino al Ctrl+R.
+      return set({ ...base, userId: mustChangePassword ? undefined : user.id, role: 'staff', staffRole: staff.data.role as StaffRole, superuser: staff.data.is_superuser === true, mustChangePassword, name: staff.data.name || undefined, kidIds: [] });
+    }
     const kids = await supabase.from('kids').select('id');
     if (kids.error) throw kids.error;
     if (kids.data.length) return set({ ...base, role: 'family', kidIds: kids.data.map((k) => k.id as number) });
@@ -141,7 +147,7 @@ export function useCloud(): CloudState {
 }
 
 /** true se i dati vanno letti da Supabase (personale o famiglia collegati). */
-export const isLive = (c: CloudState): boolean => c.role === 'staff' || c.role === 'family';
+export const isLive = (c: CloudState): boolean => (c.role === 'staff' && !c.mustChangePassword) || c.role === 'family';
 /** Amministratore collegato: l'unico che legge e scrive fatture, listino e dati di pagamento. */
 export const isAdmin = (c: CloudState): boolean => c.role === 'staff' && c.staffRole === 'admin';
 

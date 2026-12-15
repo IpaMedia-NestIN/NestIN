@@ -406,3 +406,12 @@ export function useChangeDays(): [number, (n: number) => void] {
 const autoConfirmPref = schoolPref('meeting_auto_confirm', 'meeting_auto_confirm', AUTO_CONFIRM,
   (x): x is boolean => typeof x === 'boolean');
 export const useAutoConfirm = (): [boolean, (v: boolean) => void] => autoConfirmPref.use();
+
+/**
+ * «Le maestre vedono solo i propri bambini» (school_prefs.teacher_own_kids, predefinito sì).
+ * Lo applica il database (regole RLS): qui serve solo per mostrarlo e cambiarlo in Impostazioni.
+ */
+export const TEACHER_OWN_KIDS = true;
+const teacherOwnKidsPref = schoolPref('teacher_own_kids', 'teacher_own_kids', TEACHER_OWN_KIDS,
+  (x): x is boolean => typeof x === 'boolean');
+export const useTeacherOwnKids = (): [boolean, (v: boolean) => void] => teacherOwnKidsPref.use();
