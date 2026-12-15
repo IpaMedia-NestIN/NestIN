@@ -263,7 +263,7 @@ export function InstallSteps({ onDone }: { onDone?: () => void }) {
  * (e da lì arrivano le notifiche). Il primo passo cambia: dove si trova "Condividi".
  */
 export function IosShareStep({ browser }: { browser: 'safari' | 'chrome' | 'firefox' | 'edge' | string }) {
-  if (browser === 'chrome') return <>In Chrome toccate <ShareKey /> <b>Condividi</b> in alto a sinistra, accanto all’indirizzo (oppure il menu <MoreKey /> in alto a destra e poi <b>Condividi</b>).</>;
+  if (browser === 'chrome') return <>In Chrome toccate <ShareKey /> <b>Condividi</b> in alto a sinistra, accanto all’indirizzo.</>;
   if (browser === 'firefox') return <>In Firefox toccate il menu <MenuKey /> in basso a destra, poi <ShareKey /> <b>Condividi</b>.</>;
   if (browser === 'edge') return <>In Edge toccate il menu <MoreKey /> in basso, poi <ShareKey /> <b>Condividi</b>.</>;
   return <>In Safari toccate <ShareKey /> <b>Condividi</b> (se non lo vedete, prima <MoreKey /> accanto all’indirizzo).</>;
