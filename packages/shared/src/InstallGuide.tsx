@@ -44,7 +44,7 @@ const AddKey = () => (
 const Dots = () => <b aria-label="menu con tre puntini" style={{ letterSpacing: 1 }}>⋮</b>;
 
 type GuideKey =
-  | 'iphone-safari' | 'ipad-safari' | 'iphone-chrome' | 'ios-open-safari'
+  | 'iphone-safari' | 'ipad-safari' | 'iphone-chrome' | 'iphone-firefox' | 'iphone-edge' | 'ios-open-safari'
   | 'android-chrome' | 'android-samsung' | 'android-firefox' | 'android-edge' | 'android-open-chrome'
   | 'desktop';
 
@@ -52,6 +52,8 @@ type GuideKey =
 const GUIDES: { key: GuideKey; label: string }[] = [
   { key: 'iphone-safari', label: 'iPhone con Safari' },
   { key: 'iphone-chrome', label: 'iPhone con Chrome' },
+  { key: 'iphone-firefox', label: 'iPhone con Firefox' },
+  { key: 'iphone-edge', label: 'iPhone con Edge' },
   { key: 'ipad-safari', label: 'iPad con Safari' },
   { key: 'android-chrome', label: 'Android con Chrome' },
   { key: 'android-samsung', label: 'Samsung con Samsung Internet' },
@@ -65,6 +67,8 @@ function guideFor(d: DeviceInfo): GuideKey {
   if (d.device === 'iphone' || d.device === 'ipad') {
     if (d.browser === 'safari') return d.device === 'ipad' ? 'ipad-safari' : 'iphone-safari';
     if (d.browser === 'chrome') return 'iphone-chrome';
+    if (d.browser === 'firefox') return 'iphone-firefox';
+    if (d.browser === 'edge') return 'iphone-edge';
     return 'ios-open-safari';
   }
   if (d.device === 'android') {
@@ -157,10 +161,10 @@ export function InstallSteps({ onDone }: { onDone?: () => void }) {
         </ol>
       )}
 
-      {key === 'iphone-chrome' && (
+      {(key === 'iphone-chrome' || key === 'iphone-firefox' || key === 'iphone-edge') && (
         <>
           <ol className="ios-flow">
-            <li><span>Toccate <ShareKey /> <b>Condividi</b> nella barra dell’indirizzo, in alto a destra.</span></li>
+            <li><span><IosShareStep browser={key === 'iphone-chrome' ? 'chrome' : key === 'iphone-firefox' ? 'firefox' : 'edge'} /></span></li>
             <li><span>Scorrete e toccate <AddKey /> <b>Aggiungi alla schermata Home</b>, poi <b>Aggiungi</b>.</span></li>
             <LastStep ios />
           </ol>
@@ -252,6 +256,17 @@ export function InstallSteps({ onDone }: { onDone?: () => void }) {
       </div>
     </div>
   );
+}
+
+/**
+ * iPhone/iPad con Chrome, Firefox o Edge: da iOS 16.4 anche questi browser aggiungono l'app alla Home
+ * (e da lì arrivano le notifiche). Il primo passo cambia: dove si trova "Condividi".
+ */
+export function IosShareStep({ browser }: { browser: 'safari' | 'chrome' | 'firefox' | 'edge' | string }) {
+  if (browser === 'chrome') return <>In Chrome toccate <ShareKey /> <b>Condividi</b> in alto a sinistra, accanto all’indirizzo (oppure il menu <MoreKey /> in alto a destra e poi <b>Condividi</b>).</>;
+  if (browser === 'firefox') return <>In Firefox toccate il menu <MenuKey /> in basso a destra, poi <ShareKey /> <b>Condividi</b>.</>;
+  if (browser === 'edge') return <>In Edge toccate il menu <MoreKey /> in basso, poi <ShareKey /> <b>Condividi</b>.</>;
+  return <>In Safari toccate <ShareKey /> <b>Condividi</b> (se non lo vedete, prima <MoreKey /> accanto all’indirizzo).</>;
 }
 
 /** Link che su Android apre la pagina direttamente in Chrome (anche da dentro Instagram/Facebook). */
