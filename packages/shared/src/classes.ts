@@ -114,7 +114,7 @@ const INITIAL: ClassesState = {
   ]
 };
 
-const loadLocal = (): ClassesState => structuredClone(INITIAL);
+const loadLocal = (): ClassesState => JSON.parse(JSON.stringify(INITIAL)) /* niente structuredClone: manca in Chrome < 98 (telefoni vecchi) */;
 
 /** Stato unico per tutta l'app (più pagine, stessi dati). */
 let state: ClassesState = loadLocal();

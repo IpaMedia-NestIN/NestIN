@@ -137,7 +137,7 @@ const INITIAL: MeetingSlot[] = [
  *   Il personale scrive direttamente (regole RLS); la famiglia prenota e annulla solo con le
  *   funzioni book_meeting / cancel_meeting, che controllano figlio, slot e preavviso di 2 giorni.
  */
-const loadLocal = (): MeetingSlot[] => structuredClone(INITIAL);
+const loadLocal = (): MeetingSlot[] => JSON.parse(JSON.stringify(INITIAL)) /* niente structuredClone: manca in Chrome < 98 (telefoni vecchi) */;
 const sortSlots = (s: MeetingSlot[]) => [...s].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
 
 let slotsState: MeetingSlot[] = loadLocal();
