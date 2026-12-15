@@ -6,6 +6,7 @@ import './app.css';
 import { FileSaveSheet } from '@nestin/shared';
 import { StoreProvider } from './store';
 import { App } from './App';
+import { ErrorScreen } from './ErrorScreen';
 import { listenNotificationClicks, registerSw } from './push';
 import { iosInBrowser, iosSafariMajor } from './install'; // ascolta subito beforeinstallprompt (Android), prima che React parta
 
@@ -19,11 +20,13 @@ listenNotificationClicks();
 
 createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
+    <ErrorScreen>
     <HashRouter>
       <StoreProvider>
         <App />
         <FileSaveSheet />
       </StoreProvider>
     </HashRouter>
+    </ErrorScreen>
   </React.StrictMode>
 );
