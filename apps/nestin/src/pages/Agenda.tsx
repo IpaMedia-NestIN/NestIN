@@ -27,7 +27,7 @@ import { BookedActions, ForceKidPicker, ForceSibling, ForcedBadge, TeacherChips,
  */
 
 type View = 'giorno' | 'settimana' | 'mese';
-type Filter = 'prenotati' | 'attesa' | 'liberi' | 'tutti';
+type Filter = 'tutti' | 'liberi' | 'prenotati';
 
 const DAY_MS = 86400000;
 const toDate = (iso: string) => new Date(iso + 'T00:00:00Z');
@@ -69,14 +69,13 @@ export function Agenda() {
 
   const [view, setView] = useState<View>('settimana');
   const [anchor, setAnchor] = useState(TODAY);
-  const [filter, setFilter] = useState<Filter>('prenotati');
+  const [filter, setFilter] = useState<Filter>('tutti');
   const [openId, setOpenId] = useState<number | null>(null);
   /** Amministratore: pannello di prenotazione forzata aperto su questo slot. */
   const [forceOn, setForceOn] = useState<number | null>(null);
 
   const visible = useMemo(() => mine.filter((s) => {
     const st = statusOf(s);
-    if (filter === 'attesa') return st === 'attesa';
     if (filter === 'liberi') return st === 'libero' || st === 'rifiutato';
     if (filter === 'prenotati') return st === 'attesa' || st === 'confermato';
     return true;
@@ -232,10 +231,9 @@ export function Agenda() {
         <div className="row wrap ag-filters" style={{ gap: 12, alignItems: 'end' }}>
           <label className="label ag-field">Mostra
             <select className="input" value={filter} onChange={(e) => setFilter(e.target.value as Filter)}>
+              <option value="tutti">Slot liberi + Prenotazioni</option>
+              <option value="liberi">Slot liberi</option>
               <option value="prenotati">Prenotazioni</option>
-              <option value="attesa">Solo da confermare</option>
-              <option value="liberi">Solo slot liberi</option>
-              <option value="tutti">Anche gli slot liberi</option>
             </select>
           </label>
           <div className="row wrap ag-counts" style={{ gap: 6 }}>
@@ -289,7 +287,7 @@ export function Agenda() {
       )}
 
       {inRange.length === 0 && (
-        <div className="muted">{filter === 'liberi' ? 'Nessuno slot libero in questo periodo.' : `Nessun colloquio ${filter === 'attesa' ? 'da confermare ' : ''}in questo periodo.`}</div>
+        <div className="muted">{filter === 'liberi' ? 'Nessuno slot libero in questo periodo.' : filter === 'prenotati' ? 'Nessun colloquio prenotato in questo periodo.' : 'Nessuno slot né colloquio in questo periodo.'}</div>
       )}
 
       {open && (
