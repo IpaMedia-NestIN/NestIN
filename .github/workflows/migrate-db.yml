@@ -26,6 +26,10 @@ on:
         description: "Spegni il promemoria colloqui (pg_cron) nel progetto vecchio"
         type: boolean
         default: true
+      salta_dati:
+        description: "Salta la copia dei dati (già fatta): solo Edge Functions e promemoria"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -69,12 +73,15 @@ jobs:
           sudo apt-get install -y -qq postgresql-client-17
 
       - name: 1. Esporta dal progetto vecchio
+        if: github.event.inputs.salta_dati != 'true'
         run: bash scripts/backup/backup.sh "$RUNNER_TEMP/migra"
 
       - name: 2. Ripristina nel progetto nuovo
+        if: github.event.inputs.salta_dati != 'true'
         run: bash scripts/backup/restore.sh "$RUNNER_TEMP/migra"
 
       - name: 3. Indirizzo di push-send nel database nuovo
+        if: github.event.inputs.salta_dati != 'true'
         run: |
           set -euo pipefail
           NEW_HOST=$(echo "${RESTORE_SUPABASE_URL%/}" | sed -E 's#^https?://##')
@@ -106,7 +113,7 @@ jobs:
         run: |
           set -euo pipefail
           REF=$(echo "${RESTORE_SUPABASE_URL%/}" | sed -E 's#^https?://([^.]+)\..*#\1#')
-          npx -y supabase@latest functions deploy --project-ref "$REF" --no-verify-jwt --use-api
+          npx -y supabase@latest functions deploy --project-ref "$REF" --no-verify-jwt --use-api --yes
           echo "### Edge Functions pubblicate su $REF" >> "$GITHUB_STEP_SUMMARY"
 
       - name: 5. Spegni il promemoria nel progetto vecchio
