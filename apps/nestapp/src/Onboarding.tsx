@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { usePref } from '@nestin/shared';
 import { InstallSteps } from './InstallGuide';
 import { detectDevice, useInstall } from './install';
@@ -80,7 +80,7 @@ export function Onboarding() {
 
   return (
     <div className="onb" role="dialog" aria-modal="true" aria-labelledby="onb-title">
-      <div className="onb-main">
+      <ScrollArea dep={screen}>
         {screen === 'install' && (
           <InstallScreen ios={ios} canPrompt={inst.canPrompt} waiting={!ios && !inst.canPrompt && !waited && ['chrome', 'edge', 'samsung'].includes(dev.browser)}
             prompt={inst.prompt} code={code} url={url}
@@ -90,18 +90,47 @@ export function Onboarding() {
         {screen === 'notify' && <NotifyScreen installedNow={installed && !inst.standalone && !ios} onDone={() => setFinished('done')} onFail={() => refresh((n) => n + 1)} />}
         {screen === 'blocked' && <BlockedScreen ios={ios} standalone={inst.standalone} />}
         {screen === 'done' && <DoneScreen android={installed && !ios && !inst.standalone} onClose={() => setFinished('closed')} />}
-      </div>
-      {(screen === 'install' || screen === 'ios-open') && (
-        <div className="onb-foot">
-          <button type="button" className="linkish" onClick={() => save({ installLater: Date.now() })}>Non ci riesco ora, lo faccio più tardi</button>
-        </div>
-      )}
-      {(screen === 'notify' || screen === 'blocked') && (
-        <div className="onb-foot">
-          <button type="button" className="linkish" onClick={() => save({ notifyLater: Date.now() })}>Più tardi</button>
-        </div>
-      )}
+        {/* In fondo al contenuto, non fisso: una fascia fissa copriva i passi e il genitore non capiva che c'era altro sotto. */}
+        {(screen === 'install' || screen === 'ios-open') && (
+          <button type="button" className="linkish onb-later" onClick={() => save({ installLater: Date.now() })}>Non ci riesco ora, lo faccio più tardi</button>
+        )}
+        {(screen === 'notify' || screen === 'blocked') && (
+          <button type="button" className="linkish onb-later" onClick={() => save({ notifyLater: Date.now() })}>Più tardi</button>
+        )}
+      </ScrollArea>
     </div>
+  );
+}
+
+/**
+ * Contenuto che scorre, con il pulsante "Scorrete per continuare" finché sotto c'è altro:
+ * molti genitori non capiscono da soli che la guida prosegue più in basso.
+ */
+function ScrollArea({ dep, children }: { dep: unknown; children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [more, setMore] = useState(false);
+  const check = () => {
+    const el = box.current;
+    if (el) setMore(el.scrollHeight - el.scrollTop - el.clientHeight > 40);
+  };
+  useEffect(() => {
+    check();
+    const t = setTimeout(check, 400); // dopo font e immagini
+    window.addEventListener('resize', check);
+    return () => { clearTimeout(t); window.removeEventListener('resize', check); };
+  });
+  useEffect(() => { box.current?.scrollTo?.(0, 0); }, [dep]);
+  const down = () => {
+    const el = box.current;
+    if (!el) return;
+    const to = el.scrollTop + el.clientHeight * 0.7;
+    if (typeof el.scrollTo === 'function') el.scrollTo({ top: to, behavior: 'smooth' }); else el.scrollTop = to;
+  };
+  return (
+    <>
+      <div className="onb-main" ref={box} onScroll={check}>{children}</div>
+      {more && <button type="button" className="onb-more" onClick={down}>Scorrete per continuare ↓</button>}
+    </>
   );
 }
 
