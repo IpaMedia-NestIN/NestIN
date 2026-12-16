@@ -8,6 +8,13 @@ import { usePref } from '@nestin/shared';
  * "Fatto" è salvato sull'account della famiglia (user_prefs), così non ricompare.
  */
 let usedCode: string | null = null;
+/**
+ * Codice con cui si è entrati in questa apertura (solo in memoria, resta anche dopo "Fatto, l'ho salvato"):
+ * il percorso guidato lo mette nel link da aprire in Safari/Chrome e lo copia prima dell'installazione su iPhone.
+ */
+let loginCode: string | null = null;
+export const setLoginCode = (code: string | null) => { loginCode = code; };
+export const lastLoginCode = () => loginCode;
 const listeners = new Set<() => void>();
 export function rememberUsedCode(code: string | null) {
   usedCode = code;

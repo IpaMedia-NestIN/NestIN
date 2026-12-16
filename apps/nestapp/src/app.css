@@ -124,3 +124,18 @@ body { background: #e9e3d5; }
 .fbell-time { font-size: 12px; color: var(--muted); }
 .fbell-dot { width: 10px; height: 10px; border-radius: 50%; background: #1a73e8; flex-shrink: 0; margin-top: 6px; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* Percorso guidato a tutto schermo: installare, poi notifiche (Onboarding.tsx) */
+.onb { position: absolute; inset: 0; z-index: 70; background: var(--cream); display: flex; flex-direction: column; }
+.onb-main { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: calc(28px + env(safe-area-inset-top)) 20px 16px; display: flex; flex-direction: column; gap: 14px; max-width: 520px; width: 100%; margin: 0 auto; }
+.onb-head { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; margin-bottom: 4px; }
+.onb-head h1 { font-size: 26px; line-height: 1.15; }
+.onb-big { font-size: 56px; line-height: 1; }
+.onb-cta { min-height: 60px; font-size: 18px; }
+.onb-foot { flex-shrink: 0; display: flex; justify-content: center; padding: 6px 20px calc(10px + env(safe-area-inset-bottom)); }
+.onb-foot .linkish { color: var(--muted); font-weight: 600; }
+.onb-code { padding: 16px; gap: 8px; background: #fff7df; border-color: #f0dca0; }
+.onb-code-val { font-family: ui-monospace, monospace; font-size: 26px; font-weight: 800; letter-spacing: 3px; text-align: center; color: var(--navy); }
+.onb-spin { width: 40px; height: 40px; margin: 16px auto; border-radius: 50%; border: 4px solid var(--line); border-top-color: var(--navy); animation: onb-spin 0.9s linear infinite; }
+@keyframes onb-spin { to { transform: rotate(360deg); } }
+@media (max-width: 500px) { .ios-bar .onb-foot { padding-bottom: calc(76px + env(safe-area-inset-bottom)); } }

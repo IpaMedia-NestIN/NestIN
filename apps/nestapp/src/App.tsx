@@ -11,6 +11,7 @@ import { Rette } from './pages/Rette';
 import { Colloqui } from './pages/Colloqui';
 import { CodeLogin, AccountMenu } from './pages/Accesso';
 import { NotifyPrompt } from './NotifyPrompt';
+import { Onboarding } from './Onboarding';
 import { SaveCodeCard } from './SaveCodeCard';
 import { PUSH_OFF_PREF, syncPush } from './push';
 import { InstallSheet } from './InstallGuide';
@@ -181,6 +182,8 @@ function Main({ demo, onExitDemo }: { demo: boolean; onExitDemo: () => void }) {
         </nav>
       )}
       {!demo && <NotifyPrompt />}
+      {/* Telefono: percorso guidato a tutto schermo, installare e poi attivare le notifiche. */}
+      {!demo && <Onboarding />}
     </Shell>
   );
 }

@@ -15,7 +15,7 @@ export const notifyWanted = (): boolean => {
 
 /**
  * Popup "Vuoi un promemoria 2 giorni prima del colloquio?".
- * Compare da solo alla prima apertura dopo l'accesso (e di nuovo dopo 7 giorni se si sceglie "Non ora").
+ * Sul computer compare da solo alla prima apertura dopo l'accesso (e di nuovo dopo 7 giorni se si sceglie "Non ora").
  * Su iPhone (Safari, Chrome, Firefox o Edge: il browser si riconosce) spiega prima come aggiungere l'app alla schermata Home: senza, iOS non manda notifiche.
  */
 export function NotifyPrompt() {
@@ -33,6 +33,8 @@ export function NotifyPrompt() {
   const cloud = useCloud();
   useEffect(() => {
     if (cloud.role !== 'family') return;
+    // Sul telefono ci pensa il percorso guidato (Onboarding.tsx); da solo il popup compare solo sul computer.
+    if (detectDevice().device !== 'desktop') return;
     if (notifyWanted() && Date.now() - later > LATER_DAYS * 86400000) {
       const t = setTimeout(() => setOpen(true), 800);
       return () => clearTimeout(t);
