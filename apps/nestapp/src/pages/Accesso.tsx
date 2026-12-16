@@ -36,7 +36,7 @@ export function CodeLogin({ onGuide }: { onGuide: () => void }) {
     rememberUsedCode(c); // prima dell'accesso: la schermata principale può comparire prima che la funzione risponda
     const e = await signInWithCode(c);
     setBusy(false);
-    if (e) { setErr(e); rememberUsedCode(null); return; }
+    if (e) { setErr(e); rememberUsedCode(null); setLoginCode(null); return; }
     setLoginCode(c);
     if (window.location.hash.includes('codice=') || window.location.search.includes('codice=')) window.history.replaceState(null, '', window.location.pathname + '#/');
   };
@@ -80,7 +80,7 @@ export function CodeLogin({ onGuide }: { onGuide: () => void }) {
           </div>
         )}
         <button className="pbtn primary" disabled={busy || code.replace('-', '').length !== 8}>{busy ? 'Accesso…' : 'Entra'}</button>
-        {other && <button type="button" className="pbtn outline" onClick={() => void signOut()}>Esci da questo account</button>}
+        {other && <button type="button" className="pbtn outline" onClick={() => { setLoginCode(null); void signOut(); }}>Esci da questo account</button>}
       </form>
       <div className="small muted" style={{ textAlign: 'center' }}>
         Non avete il codice? Chiedetelo in segreteria.
@@ -126,7 +126,7 @@ export function AccountMenu({ demo, onExitDemo }: { demo: boolean; onExitDemo: (
           <button type="button" className="menu-item" onClick={() => go('/guida')}>📖 Come si prenota</button>
           <hr style={{ border: 0, borderTop: '1px solid var(--line)', margin: '4px 0', width: '100%' }} />
           <div className="small muted">Siete collegati con il codice della scuola. Uscendo, su questo telefono servirà di nuovo il codice e non arriveranno più notifiche.</div>
-          <button type="button" className="pbtn outline" onClick={async () => { await disablePush(); await signOut(); setOpen(false); }}>Esci</button>
+          <button type="button" className="pbtn outline" onClick={async () => { await disablePush(); setLoginCode(null); await signOut(); setOpen(false); }}>Esci</button>
         </div>
       )}
     </div>

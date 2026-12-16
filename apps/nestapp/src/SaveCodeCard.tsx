@@ -12,9 +12,29 @@ let usedCode: string | null = null;
  * Codice con cui si è entrati in questa apertura (solo in memoria, resta anche dopo "Fatto, l'ho salvato"):
  * il percorso guidato lo mette nel link da aprire in Safari/Chrome e lo copia prima dell'installazione su iPhone.
  */
-let loginCode: string | null = null;
-export const setLoginCode = (code: string | null) => { loginCode = code; };
+const CODE_KEY = 'nestapp.codice';
+const readStored = (): string | null => { try { return localStorage.getItem(CODE_KEY); } catch { return null; } };
+/*
+ * Tenuto anche su questo telefono (localStorage), finché non si esce dall'account: se la pagina viene ricaricata
+ * o il genitore era già entrato, su iPhone il codice da copiare prima dell'installazione deve esserci comunque.
+ * Non dà più accesso della sessione di Supabase, che sta già nello stesso posto.
+ */
+let loginCode: string | null = readStored();
+export const setLoginCode = (code: string | null) => {
+  loginCode = code;
+  try { if (code) localStorage.setItem(CODE_KEY, code); else localStorage.removeItem(CODE_KEY); } catch { /* navigazione privata */ }
+};
 export const lastLoginCode = () => loginCode;
+
+/** Codice nel link della scuola (…/#/?codice=K7MQ-3XPA o …/?codice=…#/), anche se il genitore era già entrato. */
+export function codeInLink(): string | null {
+  const m = window.location.hash.match(/codice=([A-Za-z0-9-]{8,9})/) ?? window.location.search.match(/codice=([A-Za-z0-9-]{8,9})/);
+  if (!m) return null;
+  const c = m[1].toUpperCase().replace(/[^A-Z0-9]/g, '');
+  return c.length === 8 ? `${c.slice(0, 4)}-${c.slice(4)}` : null;
+}
+// All'avvio, prima che si disegni qualcosa: così il percorso guidato ha subito il codice.
+{ const c = codeInLink(); if (c) setLoginCode(c); }
 const listeners = new Set<() => void>();
 export function rememberUsedCode(code: string | null) {
   usedCode = code;
