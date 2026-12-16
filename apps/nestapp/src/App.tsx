@@ -12,7 +12,7 @@ import { Colloqui } from './pages/Colloqui';
 import { CodeLogin, AccountMenu } from './pages/Accesso';
 import { NotifyPrompt } from './NotifyPrompt';
 import { Onboarding } from './Onboarding';
-import { SaveCodeCard } from './SaveCodeCard';
+import { SaveCodeCard, codeInLink } from './SaveCodeCard';
 import { PUSH_OFF_PREF, syncPush } from './push';
 import { InstallSheet } from './InstallGuide';
 import { Guida } from './pages/Guida';
@@ -82,6 +82,12 @@ export function App() {
   const family = cloud.role === 'family';
   // Guida alla prenotazione dalla schermata di accesso; il link …/nestapp/#/guida (nel messaggio WhatsApp) la apre subito.
   const [guide, setGuide] = useState(() => window.location.hash.startsWith('#/guida'));
+  // Link con il codice aperto quando si era già entrati: il codice serve comunque (da copiare prima di installare su iPhone).
+  useEffect(() => {
+    if (!family) return;
+    if (!codeInLink()) return; // il codice è già stato preso all'avvio (SaveCodeCard.tsx)
+    window.history.replaceState(null, '', window.location.pathname + '#/');
+  }, [family]);
   // Riallinea l'iscrizione alle notifiche, se il genitore non le ha spente dall'app.
   useEffect(() => {
     if (!family) return;

@@ -197,7 +197,7 @@ function InstallScreen({ ios, canPrompt, waiting, prompt, code, url, onAdded }: 
               {copied === false && <div className="small">Non riesco a copiarlo: scrivetelo da qualche parte.</div>}
             </>
           ) : (
-            <div className="small">Tenetelo a portata di mano: dentro l’app vi verrà chiesto di nuovo.</div>
+            <div className="small">Dentro l’app vi verrà chiesto di nuovo. Lo trovate nel messaggio della scuola (WhatsApp o email): riaprite il link di quel messaggio e qui comparirà il codice da copiare.</div>
           )}
         </div>
       )}
