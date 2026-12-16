@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { BrandMark, signInWithCode, signOut, useCloud } from '@nestin/shared';
 import { disablePush } from '../push';
-import { rememberUsedCode } from '../SaveCodeCard';
+import { rememberUsedCode, setLoginCode } from '../SaveCodeCard';
+import { isIos, isStandalone } from '../push';
 import { InstallCard } from '../InstallGuide';
 import { useNavigate } from 'react-router-dom';
 
@@ -12,9 +13,9 @@ const fmtCode = (v: string) => {
   return c.length > 4 ? `${c.slice(0, 4)}-${c.slice(4)}` : c;
 };
 
-/** Codice nel link dato dalla scuola: …/nestapp/#/?codice=K7MQ-3XPA */
+/** Codice nel link dato dalla scuola: …/nestapp/#/?codice=K7MQ-3XPA (o …/nestapp/?codice=…#/, aperto in Safari/Chrome dalla guida). */
 const codeFromLink = (): string => {
-  const m = window.location.hash.match(/codice=([A-Za-z0-9-]{8,9})/);
+  const m = window.location.hash.match(/codice=([A-Za-z0-9-]{8,9})/) ?? window.location.search.match(/codice=([A-Za-z0-9-]{8,9})/);
   return m ? fmtCode(m[1]) : '';
 };
 
@@ -35,8 +36,9 @@ export function CodeLogin({ onGuide }: { onGuide: () => void }) {
     rememberUsedCode(c); // prima dell'accesso: la schermata principale può comparire prima che la funzione risponda
     const e = await signInWithCode(c);
     setBusy(false);
-    if (e) { setErr(e); rememberUsedCode(null); }
-    else if (window.location.hash.includes('codice=')) window.history.replaceState(null, '', window.location.pathname + '#/');
+    if (e) { setErr(e); rememberUsedCode(null); return; }
+    setLoginCode(c);
+    if (window.location.hash.includes('codice=') || window.location.search.includes('codice=')) window.history.replaceState(null, '', window.location.pathname + '#/');
   };
   // Link con il codice: entra da solo.
   useEffect(() => {
@@ -44,6 +46,19 @@ export function CodeLogin({ onGuide }: { onGuide: () => void }) {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const submit = (e: FormEvent) => { e.preventDefault(); void go(code); };
+  // iPhone, app appena aggiunta alla Home: ha una memoria sua, il codice va rimesso.
+  // Prima dell'installazione il percorso guidato lo ha copiato: qui basta incollarlo.
+  const canPaste = isIos() && isStandalone() && typeof navigator.clipboard?.readText === 'function';
+  const paste = async () => {
+    try {
+      const t = await navigator.clipboard.readText();
+      const m = t.toUpperCase().match(/[A-Z0-9]{4}-?[A-Z0-9]{4}/);
+      if (!m) { setErr('Negli appunti non c’è un codice: scrivetelo a mano.'); return; }
+      const c = fmtCode(m[0]);
+      setCode(c);
+      void go(c);
+    } catch { setErr('Non riesco a incollare: scrivete il codice a mano.'); }
+  };
   const other = cloud.role === 'other' || cloud.role === 'staff';
 
   return (
@@ -57,6 +72,7 @@ export function CodeLogin({ onGuide }: { onGuide: () => void }) {
         <label className="label" htmlFor="codice">Codice famiglia</label>
         <input id="codice" className="input code-input" inputMode="text" autoComplete="one-time-code" autoCapitalize="characters"
           spellCheck={false} placeholder="K7MQ-3XPA" value={code} onChange={(e) => setCode(fmtCode(e.target.value))} aria-describedby="codice-aiuto" />
+        {canPaste && <button type="button" className="pbtn outline" disabled={busy} onClick={paste}>📋 Incolla il codice copiato</button>}
         <div id="codice-aiuto" className="small muted">8 lettere e numeri. Lo stesso codice vale anche sul telefono dell’altro genitore.</div>
         {(err || other) && (
           <div className="badge bad" role="alert" style={{ whiteSpace: 'normal' }}>

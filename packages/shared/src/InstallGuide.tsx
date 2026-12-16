@@ -100,7 +100,7 @@ const LastStep = ({ ios }: { ios?: boolean }) => <li><span>{useApp().lastStep(!!
  * Guida all'installazione su misura: riconosce telefono e browser e mostra solo i passi giusti.
  * "Non è il vostro telefono?" lascia scegliere un'altra guida (es. per aiutare l'altro genitore).
  */
-export function InstallSteps({ onDone }: { onDone?: () => void }) {
+export function InstallSteps({ onDone, url: urlProp }: { onDone?: () => void; /** Indirizzo da aprire in Safari/Chrome o da copiare (es. con il codice famiglia). */ url?: string }) {
   const inst = useInstall();
   const app = useApp();
   const dev = useDevice();
@@ -110,7 +110,7 @@ export function InstallSteps({ onDone }: { onDone?: () => void }) {
   const [msg, setMsg] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const key = pick ?? auto;
-  const url = window.location.href.split('#')[0];
+  const url = urlProp ?? window.location.href.split('#')[0];
 
   if (inst.installed) {
     return (
