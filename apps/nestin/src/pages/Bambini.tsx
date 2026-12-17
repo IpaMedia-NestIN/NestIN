@@ -5,6 +5,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useStore } from '../store';
 import { FamilyCode, kidEmails } from '../FamilyCode';
 import { FamilyCodeEmailBulk } from '../FamilyCodeEmailBulk';
+import { KidPrivacy } from '../KidPrivacy';
 import { retteMonth } from './Rette';
 import { Modal } from '../Modal';
 import { VociManuali } from './PrestazioniUnaTantum';
@@ -15,7 +16,7 @@ import { payerIssues } from '../fatturaPaCheck';
 
 export function Bambini() {
   const cls = useClasses();
-  const { kids, payNotices, can, courses, enrollments, kidEnrollments, courseLink, toggleEnroll, replaceEnroll, school, payers } = useStore();
+  const { kids, reloadAll, payNotices, can, courses, enrollments, kidEnrollments, courseLink, toggleEnroll, replaceEnroll, school, payers } = useStore();
   const admin = isAdmin(useCloud());
   /** Finestra "Codici via email" (invio massivo del codice NestApp) */
   const [bulkMail, setBulkMail] = useState(false);
@@ -233,6 +234,7 @@ export function Bambini() {
             <FamilyCode kidId={sel.id} kidName={sel.name} contatto={sel.contatto}
               emails={kidEmails(sel).length ? kidEmails(sel) : kidEmails({ email: payers[sel.id]?.email })} />
             {(can('rette') || can('fatturazione')) && <RettaScheda key={sel.id} kidId={sel.id} initialMonth={payMonth} />}
+            <KidPrivacy key={`privacy-${sel.id}`} kidId={sel.id} kidName={sel.name} onErased={() => { closeKid(); void reloadAll(); }} />
           </>
         )}
       </Modal>

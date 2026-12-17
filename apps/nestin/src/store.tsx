@@ -46,6 +46,8 @@ interface Store {
   /** L'utente corrente vede questa sezione? (permessi del ruolo + moduli accesi) */
   can: (key: PermKey) => boolean;
   kids: Kid[];
+  /** Rilegge da Supabase bambini, corsi e intestatari (es. dopo una cancellazione fatta dal server). */
+  reloadAll: () => Promise<void>;
   togglePresent: (id: number) => void;
   /** Segna presenti (oggi) i bambini indicati che non lo sono ancora. */
   allPresent: (ids: number[]) => void;
@@ -246,6 +248,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const value = useMemo<Store>(
     () => ({
       role, setRole, can, kids: kidsView,
+      reloadAll: () => reloadCatalog(),
       togglePresent: (id) => {
         if (att) {
           const present = !att[id]?.present;
