@@ -156,6 +156,7 @@ export function KidForm({ kid, onSaved, onCancel }: { kid?: Kid; onSaved: (id: n
       </label>
       <label>Allergie e note
         <textarea className="input" rows={3} value={f.nota} onChange={(e) => set('nota', e.target.value)} placeholder="es. Allergia: latticini" />
+        <div className="small muted">Dati sulla salute (allergie, diete) solo se la famiglia li ha comunicati per la sicurezza del bambino. Niente diagnosi o altre informazioni non necessarie.</div>
       </label>
 
       {(famOptions.length > 0 || kid?.familyId != null) && (

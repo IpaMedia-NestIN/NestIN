@@ -31,7 +31,21 @@ function cleanUsername(v: unknown): string | null | false {
   return /^[a-z0-9._-]{3,32}$/.test(u) ? u : false;
 }
 
-Deno.serve(async (req) => {
+/**
+ * Chiamate dal browser solo dalle app NestIN/NestApp (domini ipamedia.it, GitHub Pages, sviluppo locale):
+ * per le altre origini il browser blocca la risposta. Le chiamate dal server (senza Origin) non cambiano.
+ */
+const ALLOWED_ORIGIN = /^https:\/\/([a-z0-9-]+\.)*ipamedia\.it$|^https:\/\/(ipamedia-nestin|loriscuba)\.github\.io$|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i;
+function withOrigin(req: Request, res: Response): Response {
+  if (!res.headers.has('Access-Control-Allow-Origin')) return res;
+  const origin = req.headers.get('origin');
+  const headers = new Headers(res.headers);
+  if (origin && ALLOWED_ORIGIN.test(origin)) { headers.set('Access-Control-Allow-Origin', origin); headers.append('Vary', 'Origin'); }
+  else headers.delete('Access-Control-Allow-Origin');
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
+}
+
+Deno.serve(async (req) => withOrigin(req, await (async (): Promise<Response> => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return fail('Metodo non consentito.', 405);
 
@@ -249,4 +263,4 @@ Deno.serve(async (req) => {
   } catch (e) {
     return fail(`Errore del server: ${e instanceof Error ? e.message : String(e)}`, 500);
   }
-});
+})()));

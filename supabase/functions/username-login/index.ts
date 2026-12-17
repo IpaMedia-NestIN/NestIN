@@ -12,7 +12,21 @@ const reply = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 const WRONG = 'Nome utente o password non corretti.';
 
-Deno.serve(async (req) => {
+/**
+ * Chiamate dal browser solo dalle app NestIN/NestApp (domini ipamedia.it, GitHub Pages, sviluppo locale):
+ * per le altre origini il browser blocca la risposta. Le chiamate dal server (senza Origin) non cambiano.
+ */
+const ALLOWED_ORIGIN = /^https:\/\/([a-z0-9-]+\.)*ipamedia\.it$|^https:\/\/(ipamedia-nestin|loriscuba)\.github\.io$|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i;
+function withOrigin(req: Request, res: Response): Response {
+  if (!res.headers.has('Access-Control-Allow-Origin')) return res;
+  const origin = req.headers.get('origin');
+  const headers = new Headers(res.headers);
+  if (origin && ALLOWED_ORIGIN.test(origin)) { headers.set('Access-Control-Allow-Origin', origin); headers.append('Vary', 'Origin'); }
+  else headers.delete('Access-Control-Allow-Origin');
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
+}
+
+Deno.serve(async (req) => withOrigin(req, await (async (): Promise<Response> => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return reply({ error: 'Metodo non consentito.' }, 405);
   let username = '', password = '';
@@ -32,4 +46,4 @@ Deno.serve(async (req) => {
   const { data: s, error } = await anon.auth.signInWithPassword({ email: data.email, password });
   if (error || !s.session) return reply({ error: WRONG }, 400);
   return reply({ access_token: s.session.access_token, refresh_token: s.session.refresh_token });
-});
+})()));
