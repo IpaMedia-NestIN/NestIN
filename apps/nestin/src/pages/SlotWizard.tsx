@@ -39,10 +39,10 @@ function DayPicker({ dates, setDates }: { dates: string[]; setDates: (d: string[
   };
   return (
     <div className="stack" style={{ gap: 10 }}>
-      <div className="row between">
-        <button type="button" className="btn ghost" onClick={() => shift(-1)} aria-label="Mese precedente">‹</button>
-        <strong style={{ textTransform: 'capitalize' }}>{monthLabel(y, m)}</strong>
-        <button type="button" className="btn ghost" onClick={() => shift(1)} aria-label="Mese successivo">›</button>
+      <div className="cal-nav">
+        <button type="button" className="cal-arrow" onClick={() => shift(-1)} aria-label="Mese precedente" title="Mese precedente"><span aria-hidden="true">‹</span></button>
+        <strong className="cal-month" aria-live="polite">{monthLabel(y, m)}</strong>
+        <button type="button" className="cal-arrow" onClick={() => shift(1)} aria-label="Mese successivo" title="Mese successivo"><span aria-hidden="true">›</span></button>
       </div>
       <div className="cal">
         {WEEKDAYS.map((w, i) => (
