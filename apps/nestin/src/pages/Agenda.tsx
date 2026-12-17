@@ -1,10 +1,12 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   BOOKING_META, DEMO_TEACHERS, meetingsToday, groupName, loadMeTeacher, saveMeTeacher, slotOfTeacher,
   kidsOfTeacher, slotVisibleTo, teacherColor, useAutoConfirm, useClasses, useCloud, useMeetings,
   type BookingStatus, type Kid, type MeetingSlot
 } from '@nestin/shared';
 import { useStore } from '../store';
+import { Modal } from '../Modal';
 import { BookedActions, ForceKidPicker, ForceSibling, ForcedBadge, TeacherChips, fmtShort } from './MeetingActions';
 
 /**
@@ -70,7 +72,23 @@ export function Agenda() {
   const [view, setView] = useState<View>('settimana');
   const [anchor, setAnchor] = useState(TODAY);
   const [filter, setFilter] = useState<Filter>('tutti');
-  const [openId, setOpenId] = useState<number | null>(null);
+  // Lo slot aperto sta nella cronologia (come la scheda bambino): il tasto indietro chiude la finestra
+  const location = useLocation();
+  const navigate = useNavigate();
+  const openId = (location.state as { slot?: number } | null)?.slot ?? null;
+  const pushed = useRef(false);
+  const setOpenId = (id: number | null) => {
+    if (id === null) {
+      if (openId === null) return;
+      if (pushed.current) { pushed.current = false; navigate(-1); }
+      else navigate(location.pathname, { replace: true, state: null });
+      return;
+    }
+    if (id === openId) return;
+    navigate(location.pathname, { state: { slot: id }, replace: openId !== null });
+    if (openId === null) pushed.current = true;
+  };
+  useEffect(() => { if (openId === null) pushed.current = false; }, [openId]);
   /** Amministratore: pannello di prenotazione forzata aperto su questo slot. */
   const [forceOn, setForceOn] = useState<number | null>(null);
 
@@ -290,12 +308,14 @@ export function Agenda() {
         <div className="muted">{filter === 'liberi' ? 'Nessuno slot libero in questo periodo.' : filter === 'prenotati' ? 'Nessun colloquio prenotato in questo periodo.' : 'Nessuno slot né colloquio in questo periodo.'}</div>
       )}
 
+      <Modal
+        open={!!open}
+        onClose={() => setOpenId(null)}
+        labelledBy="ag-detail-title"
+        title={open ? <>{fmt(open.date, { weekday: 'long', day: 'numeric', month: 'long' })} · {open.time}–{endTime(open)}</> : null}
+      >
       {open && (
-        <div className="card ag-detail" role="region" aria-label="Dettaglio colloquio">
-          <div className="row between wrap">
-            <h2>{fmt(open.date, { weekday: 'long', day: 'numeric', month: 'long' })} · {open.time}–{endTime(open)}</h2>
-            <button className="btn ghost" onClick={() => setOpenId(null)} aria-label="Chiudi">Chiudi</button>
-          </div>
+        <div className="ag-detail stack" aria-label="Dettaglio colloquio">
           <div className="row wrap" style={{ gap: 8 }}>
             {open.teacherName && (
               <span className="badge navy-soft"><span className="t-dot" style={{ background: teacherColor(open.teacherId, cls) }} aria-hidden /> {open.teacherName}</span>
@@ -383,6 +403,7 @@ export function Agenda() {
           )}
         </div>
       )}
+      </Modal>
 
       {(!autoConfirm || pendingAll.length > 0) && <div className="card">
         <div className="row between wrap">
