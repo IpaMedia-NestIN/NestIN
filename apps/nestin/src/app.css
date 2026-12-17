@@ -322,6 +322,7 @@ button.dash-ag-row { cursor: pointer; }
 button.dash-ag-row:hover .dash-ag-main b { text-decoration: underline; }
 .dash-ag-time { font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
 .dash-ag-main { display: flex; flex-direction: column; min-width: 0; padding-left: 10px; border-left: 4px solid var(--navy); }
+.dash-ag-who { font-weight: 600; color: var(--navy); }
 .dash-ag-tags { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 .dash-ag-row.past { opacity: 0.5; }
 .dash-ag-row.next .dash-ag-time { color: var(--navy); }
