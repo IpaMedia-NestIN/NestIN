@@ -23,7 +23,21 @@ async function hashCode(code: string): Promise<string> {
   return Array.from(new Uint8Array(d), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-Deno.serve(async (req) => {
+/**
+ * Chiamate dal browser solo dalle app NestIN/NestApp (domini ipamedia.it, GitHub Pages, sviluppo locale):
+ * per le altre origini il browser blocca la risposta. Le chiamate dal server (senza Origin) non cambiano.
+ */
+const ALLOWED_ORIGIN = /^https:\/\/([a-z0-9-]+\.)*ipamedia\.it$|^https:\/\/(ipamedia-nestin|loriscuba)\.github\.io$|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i;
+function withOrigin(req: Request, res: Response): Response {
+  if (!res.headers.has('Access-Control-Allow-Origin')) return res;
+  const origin = req.headers.get('origin');
+  const headers = new Headers(res.headers);
+  if (origin && ALLOWED_ORIGIN.test(origin)) { headers.set('Access-Control-Allow-Origin', origin); headers.append('Vary', 'Origin'); }
+  else headers.delete('Access-Control-Allow-Origin');
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
+}
+
+Deno.serve(async (req) => withOrigin(req, await (async (): Promise<Response> => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return reply({ error: 'Metodo non consentito.' }, 405);
   let code = '';
@@ -32,7 +46,9 @@ Deno.serve(async (req) => {
 
   const url = Deno.env.get('SUPABASE_URL')!;
   const db = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false, autoRefreshToken: false } });
-  const ip = (req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim() || 'sconosciuto';
+  // Indirizzo vero di chi chiama: cf-connecting-ip lo scrive Cloudflare (davanti a Supabase) e non si può falsificare;
+  // x-forwarded-for, scritto anche dal client, solo come ripiego (ultimo valore, aggiunto dal proxy).
+  const ip = (req.headers.get('cf-connecting-ip') ?? req.headers.get('x-real-ip') ?? (req.headers.get('x-forwarded-for') ?? '').split(',').pop() ?? '').trim() || 'sconosciuto';
   const since = new Date(Date.now() - WINDOW_MIN * 60000).toISOString();
   const { count } = await db.from('code_attempts').select('id', { count: 'exact', head: true }).eq('ip', ip).gte('at', since);
   if ((count ?? 0) >= MAX_FAILS) return reply({ error: `Troppi tentativi. Riprova tra ${WINDOW_MIN} minuti.` }, 429);
@@ -85,4 +101,4 @@ Deno.serve(async (req) => {
     console.error('family-code-login', e);
     return reply({ error: 'Non riesco ad aprire l’accesso adesso. Riprova tra poco.' }, 500);
   }
-});
+})()));

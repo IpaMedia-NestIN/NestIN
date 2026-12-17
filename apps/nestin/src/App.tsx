@@ -1,6 +1,6 @@
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useEffect, useState } from 'react';
-import { BrandMark, PrivacyGateScreen, signOut, usePrivacyGate, ChangePasswordScreen, ResetPasswordScreen, CloudAccount, DEMO_DATE, LoginScreen, isDemoMode, leaveDemoMode, useClasses, useClassesCloud, useCloud, useSchoolSectionsSync } from '@nestin/shared';
+import { BrandMark, PrivacyGateScreen, signOut, signOutIdle, usePrivacyGate, ChangePasswordScreen, ResetPasswordScreen, CloudAccount, DEMO_DATE, LoginScreen, isDemoMode, leaveDemoMode, useClasses, useClassesCloud, useCloud, useSchoolSectionsSync } from '@nestin/shared';
 import { ROLE_LABEL, SECTIONS_MAP, buildMenu } from './permissions';
 import { Utenti } from './pages/Utenti';
 import { useStore, type Role } from './store';
@@ -31,6 +31,35 @@ const ITEMS = SECTIONS_MAP;
 /** Vecchi indirizzi: la pagina Sezioni è stata unita a Moduli. */
 const LEGACY: Record<string, string> = { '/sezioni': '/moduli' };
 
+/** Minuti senza usare NestIN dopo i quali si esce (PC condivisi in segreteria). */
+const IDLE_MINUTES = 30;
+/**
+ * Uscita automatica dopo IDLE_MINUTES senza mouse, tastiera o tocchi. Le schede aperte si scambiano
+ * l'ultima attività (BroadcastChannel), così una scheda dimenticata non chiude quella in uso.
+ * Nel browser non si salva niente.
+ */
+function useIdleLogout(active: boolean) {
+  useEffect(() => {
+    if (!active) return;
+    let last = Date.now();
+    const chan = typeof BroadcastChannel === 'function' ? new BroadcastChannel('nestin-activity') : null;
+    chan?.addEventListener('message', (e) => { if (typeof e.data === 'number' && e.data > last) last = e.data; });
+    let sent = 0;
+    const mark = () => { last = Date.now(); if (last - sent > 15000) { sent = last; chan?.postMessage(last); } };
+    const events = ['pointerdown', 'keydown', 'wheel', 'touchstart', 'mousemove'] as const;
+    events.forEach((e) => window.addEventListener(e, mark, { passive: true }));
+    const check = () => { if (Date.now() - last > IDLE_MINUTES * 60000) void signOutIdle(); };
+    const timer = window.setInterval(check, 30000);
+    document.addEventListener('visibilitychange', check);
+    return () => {
+      events.forEach((e) => window.removeEventListener(e, mark));
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', check);
+      chan?.close();
+    };
+  }, [active]);
+}
+
 export function App() {
   const { role, setRole, can, syncError } = useStore();
   const cloud = useCloud();
@@ -60,6 +89,7 @@ export function App() {
   /** Si entra solo dopo l'accesso; la modalità demo è possibile solo se il server non risponde. */
   const [demo, setDemo] = useState(isDemoMode);
   const menu = useSidebar();
+  useIdleLogout(staffLogged);
   /** Informativa privacy per il personale: va confermata dopo ogni nuova versione pubblicata. */
   const privacy = usePrivacyGate('personale', staffLogged && !cloud.mustChangePassword);
   if (cloud.recovery) return <ResetPasswordScreen />;

@@ -204,6 +204,14 @@ async function invokeAuthed<T extends { error?: string }>(name: string, body: ob
   }
 }
 
+const IDLE_LOGOUT = 'Sei uscito da NestIN dopo 30 minuti di inattività: accedi di nuovo.';
+/** Uscita automatica per inattività (NestIN su PC condivisi): solo su questo dispositivo, con avviso. */
+export async function signOutIdle(): Promise<void> {
+  loginNotice = IDLE_LOGOUT;
+  try { await supabase?.auth.signOut({ scope: 'local' }); } catch { /* ignore */ }
+  await resolve();
+}
+
 /** Chiude il login solo su questo dispositivo e mostra l'avviso nella schermata di accesso. */
 async function expireSession(): Promise<void> {
   loginNotice = SESSION_EXPIRED;

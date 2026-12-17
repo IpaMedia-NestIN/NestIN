@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ASSIGN_MODE_LABEL, COURSE_LINKS, SCHOOL, STRUCTURES, showSections, useAutoConfirm, useChangeDays, useClasses, useTeacherOwnKids, type AssignMode } from '@nestin/shared';
 import { SezioniScuola } from './SezioniScuola';
 import { PrivacyAdmin } from './PrivacyAdmin';
+import { DataRetention } from './DataRetention';
 
 const MODES: { id: AssignMode; desc: string }[] = [
   { id: 'class', desc: 'Ogni maestra segue una o più classi intere. I bambini nuovi di una classe passano subito alle sue maestre.' },
@@ -97,6 +98,7 @@ export function Impostazioni() {
       </div>
       <ColloquiGenitori local={c.source === 'local'} />
       <PrivacyAdmin local={c.source === 'local'} />
+      <DataRetention local={c.source === 'local'} />
     </div>
   );
 }

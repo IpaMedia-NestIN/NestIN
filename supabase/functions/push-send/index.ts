@@ -30,7 +30,21 @@ const fmtDate = (iso: string) =>
 
 interface Slot { id: number; date: string; time: string; mins: number; teacher_name: string | null; booking_kid_id: number | null; booking_status: string | null }
 
-Deno.serve(async (req) => {
+/**
+ * Chiamate dal browser solo dalle app NestIN/NestApp (domini ipamedia.it, GitHub Pages, sviluppo locale):
+ * per le altre origini il browser blocca la risposta. Le chiamate dal server (senza Origin) non cambiano.
+ */
+const ALLOWED_ORIGIN = /^https:\/\/([a-z0-9-]+\.)*ipamedia\.it$|^https:\/\/(ipamedia-nestin|loriscuba)\.github\.io$|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i;
+function withOrigin(req: Request, res: Response): Response {
+  if (!res.headers.has('Access-Control-Allow-Origin')) return res;
+  const origin = req.headers.get('origin');
+  const headers = new Headers(res.headers);
+  if (origin && ALLOWED_ORIGIN.test(origin)) { headers.set('Access-Control-Allow-Origin', origin); headers.append('Vary', 'Origin'); }
+  else headers.delete('Access-Control-Allow-Origin');
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
+}
+
+Deno.serve(async (req) => withOrigin(req, await (async (): Promise<Response> => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return json({ error: 'Metodo non consentito.' }, 405);
   const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false, autoRefreshToken: false } });
@@ -156,4 +170,4 @@ Deno.serve(async (req) => {
     console.error('push-send', e);
     return json({ error: (e as Error).message }, 500);
   }
-});
+})()));
