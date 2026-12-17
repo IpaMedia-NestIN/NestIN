@@ -21,7 +21,7 @@ const plusMins = (t: string, m: number) => {
 /** Una voce dell'Agenda di oggi: classe, corso o colloquio. */
 type AgendaItem = {
   key: string; start: string; end: string; kind: 'Classe' | 'Corso' | 'Colloquio';
-  title: string; meta: string; color?: string; to?: string; status?: { label: string; cls: string };
+  title: string; who?: string; meta: string; color?: string; to?: string; status?: { label: string; cls: string };
 };
 
 /**
@@ -85,8 +85,9 @@ export function Dashboard() {
       const secName = i.c.sec ? SECTIONS[i.c.sec]?.name : undefined;
       return {
         key: `c${i.c.id}`, start: i.start, end: i.end, kind: 'Classe', to: '/settimana',
-        title: classShortName(i.c, secName), color: i.c.sec ? SECTIONS[i.c.sec]?.color : undefined,
-        meta: [secName, i.tIds.map(tName).filter(Boolean).join(', '), `${i.c.kidIds.length} ${i.c.kidIds.length === 1 ? 'bambino' : 'bambini'}`].filter(Boolean).join(' · ')
+        title: classShortName(i.c, secName), who: i.tIds.map(tName).filter(Boolean).join(', ') || undefined,
+        color: i.c.sec ? SECTIONS[i.c.sec]?.color : undefined,
+        meta: [secName, `${i.c.kidIds.length} ${i.c.kidIds.length === 1 ? 'bambino' : 'bambini'}`].filter(Boolean).join(' · ')
       };
     }),
     ...todayCourses.map((c): AgendaItem => {
@@ -213,7 +214,7 @@ export function Dashboard() {
               <>
                 <span className="dash-ag-time">{a.start ? (a.end ? `${a.start}–${a.end}` : a.start) : 'Orario da definire'}</span>
                 <span className="dash-ag-main" style={a.color ? { borderLeftColor: a.color } : undefined}>
-                  <span><b>{a.title}</b></span>
+                  <span><b>{a.title}</b>{a.who && <span className="dash-ag-who"> · {a.who}</span>}</span>
                   {a.meta && <span className="muted small">{a.meta}</span>}
                 </span>
                 <span className="dash-ag-tags">
