@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { BrandMark, signInWithCode, signOut, useCloud } from '@nestin/shared';
+import { BrandMark, PrivacyLink, signInWithCode, signOut, useCloud } from '@nestin/shared';
 import { disablePush } from '../push';
 import { rememberUsedCode, setLoginCode } from '../SaveCodeCard';
 import { isIos, isStandalone } from '../push';
@@ -88,6 +88,8 @@ export function CodeLogin({ onGuide }: { onGuide: () => void }) {
         <button type="button" className="linkish" onClick={onGuide}>
           Come si prenota il colloquio? Guardate la guida
         </button>
+        <br />
+        <PrivacyLink audience="famiglie" variant="nestapp" />
       </div>
       <InstallCard />
     </div>
@@ -124,6 +126,7 @@ export function AccountMenu({ demo, onExitDemo }: { demo: boolean; onExitDemo: (
           style={{ position: 'absolute', right: 0, top: 'calc(100% + 8px)', zIndex: 50, width: 270, boxShadow: '0 12px 32px rgba(23,48,94,.18)' }}>
           <button type="button" className="menu-item" onClick={() => go('/impostazioni')}>🔔 App e notifiche</button>
           <button type="button" className="menu-item" onClick={() => go('/guida')}>📖 Come si prenota</button>
+          <button type="button" className="menu-item" onClick={() => go('/privacy')}>🔒 Privacy</button>
           <hr style={{ border: 0, borderTop: '1px solid var(--line)', margin: '4px 0', width: '100%' }} />
           <div className="small muted">Siete collegati con il codice della scuola. Uscendo, su questo telefono servirà di nuovo il codice e non arriveranno più notifiche.</div>
           <button type="button" className="pbtn outline" onClick={async () => { await disablePush(); setLoginCode(null); await signOut(); setOpen(false); }}>Esci</button>

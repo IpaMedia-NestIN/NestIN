@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
-import { BrandMark, DEMO_NESTAPP_VISIBLE, nestappModuleKey, SECTIONS, classOfKid, cloudConfigured, firstName, loadVisibility, readPref, subscribeTables, supabase, useClasses, useClassesCloud, useCloud, useSchoolSectionsSync } from '@nestin/shared';
+import { BrandMark, PrivacyGateScreen, usePrivacyGate, DEMO_NESTAPP_VISIBLE, nestappModuleKey, SECTIONS, classOfKid, cloudConfigured, firstName, loadVisibility, readPref, subscribeTables, supabase, useClasses, useClassesCloud, useCloud, useSchoolSectionsSync } from '@nestin/shared';
 import { useStore } from './store';
 import { Oggi } from './pages/Oggi';
 import { Assenza } from './pages/Assenza';
@@ -18,6 +18,7 @@ import { InstallSheet } from './InstallGuide';
 import { Guida } from './pages/Guida';
 import { Impostazioni } from './pages/Impostazioni';
 import { FamilyBell } from './Notifications';
+import { Privacy } from './pages/Privacy';
 
 /**
  * Sezioni dell'app genitori. Quali si vedono lo decide l'Amministratore in NestIN (pagina Moduli,
@@ -132,6 +133,11 @@ function Main({ demo, onExitDemo }: { demo: boolean; onExitDemo: () => void }) {
   const shown = SECTIONS_APP.filter((s) => !hidden.has(s.key) && !off.has(s.module) && !off.has(nestappModuleKey(s.key)));
   const tabs = shown;
   const visibleTo = new Set(tabs.map((t) => t.to));
+  /** Informativa privacy per le famiglie: va confermata dopo ogni nuova versione pubblicata. */
+  const privacy = usePrivacyGate('famiglie', !demo);
+  if (privacy.need && privacy.notice) {
+    return <Shell><div className="phone-body"><PrivacyGateScreen variant="nestapp" notice={privacy.notice} onAck={privacy.ack} /></div></Shell>;
+  }
   return (
     <Shell>
       <header className="phone-head" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
@@ -171,6 +177,7 @@ function Main({ demo, onExitDemo }: { demo: boolean; onExitDemo: () => void }) {
           {shown.map((s) => <Route key={s.to} path={s.to} element={s.element} />)}
           <Route path="/guida" element={<GuidaRoute />} />
           <Route path="/impostazioni" element={<Impostazioni />} />
+          <Route path="/privacy" element={<Privacy />} />
           {HIDDEN_SUBPAGES.filter((p) => visibleTo.has(p.parent)).map((p) => <Route key={p.to} path={p.to} element={p.element} />)}
           {shown.length > 0 && <Route path="*" element={<Navigate to={shown[0].to} replace />} />}
         </Routes>

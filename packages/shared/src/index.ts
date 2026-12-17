@@ -13,6 +13,7 @@ export * from './classes';
 export { LoginScreen, ChangePasswordScreen, ResetPasswordScreen, isDemoMode, leaveDemoMode } from './LoginScreen';
 export * from './prefs';
 export * from './visibility';
+export * from './privacy';
 export * from './sections';
 export { PasswordInput } from './PasswordInput';
 export * from './push';
