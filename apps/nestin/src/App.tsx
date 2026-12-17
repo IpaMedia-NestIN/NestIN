@@ -1,6 +1,6 @@
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useEffect, useState } from 'react';
-import { BrandMark, ChangePasswordScreen, ResetPasswordScreen, CloudAccount, DEMO_DATE, LoginScreen, isDemoMode, leaveDemoMode, useClasses, useClassesCloud, useCloud, useSchoolSectionsSync } from '@nestin/shared';
+import { BrandMark, PrivacyGateScreen, signOut, usePrivacyGate, ChangePasswordScreen, ResetPasswordScreen, CloudAccount, DEMO_DATE, LoginScreen, isDemoMode, leaveDemoMode, useClasses, useClassesCloud, useCloud, useSchoolSectionsSync } from '@nestin/shared';
 import { ROLE_LABEL, SECTIONS_MAP, buildMenu } from './permissions';
 import { Utenti } from './pages/Utenti';
 import { useStore, type Role } from './store';
@@ -60,9 +60,12 @@ export function App() {
   /** Si entra solo dopo l'accesso; la modalità demo è possibile solo se il server non risponde. */
   const [demo, setDemo] = useState(isDemoMode);
   const menu = useSidebar();
+  /** Informativa privacy per il personale: va confermata dopo ogni nuova versione pubblicata. */
+  const privacy = usePrivacyGate('personale', staffLogged && !cloud.mustChangePassword);
   if (cloud.recovery) return <ResetPasswordScreen />;
   if (!staffLogged && !demo) return <LoginScreen onDemo={() => setDemo(true)} />;
   if (staffLogged && cloud.mustChangePassword) return <ChangePasswordScreen />;
+  if (staffLogged && privacy.need && privacy.notice) return <PrivacyGateScreen variant="nestin" notice={privacy.notice} onAck={privacy.ack} onLogout={() => void signOut()} />;
 
   const roleBox = staffLogged ? (
     <span className="badge navy-soft" title="Ruolo del tuo account">{ROLE_LABEL[role]}{cloud.superuser ? ' · Superuser' : ''}</span>

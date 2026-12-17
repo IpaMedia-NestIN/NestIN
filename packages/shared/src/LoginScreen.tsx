@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { PasswordInput } from './PasswordInput';
 import { BrandMark } from './BrandMark';
 import { Login } from './CloudAccount';
+import { PrivacyLink } from './privacy';
 import { cancelPasswordReset, changePassword, cloudConfigured, finishPasswordReset, pingCloud, signOut, useCloud } from './cloud';
 
 /** Modalità demo (dati di esempio in memoria) scelta perché Supabase non risponde: vale solo per questa scheda. */
@@ -53,6 +54,7 @@ export function LoginScreen({ onDemo }: { onDemo: () => void }) {
           <>
             {cloud.notice && <div className="badge warn" role="status" style={{ whiteSpace: 'normal' }}>{cloud.notice}</div>}
             <Login who="gestore" />
+            <div className="small muted" style={{ textAlign: 'center' }}><PrivacyLink audience="personale" variant="nestin" /></div>
           </>
         ) : null}
         {(offline || askDemo) && cloud.role !== 'loading' && (
