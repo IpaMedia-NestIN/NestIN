@@ -143,9 +143,11 @@ const sortSlots = (s: MeetingSlot[]) => [...s].sort((a, b) => (a.date + a.time).
 let slotsState: MeetingSlot[] = loadLocal();
 let source = 'local' as 'local' | 'staff' | 'family';
 let meetingsError = null as string | null;
-let snap = { slots: slotsState, source, error: meetingsError };
+/** I colloqui del server sono arrivati almeno una volta (prima la lista vuota vuol dire "sto caricando"). */
+let loaded = false;
+let snap = { slots: slotsState, source, error: meetingsError, loaded };
 const subs = new Set<() => void>();
-const emit = () => { snap = { slots: slotsState, source, error: meetingsError }; subs.forEach((l) => l()); };
+const emit = () => { snap = { slots: slotsState, source, error: meetingsError, loaded }; subs.forEach((l) => l()); };
 
 
 interface SlotRow {
@@ -186,6 +188,7 @@ async function reload() {
   if (error) { meetingsError = 'Supabase non risponde: i colloqui potrebbero non essere aggiornati.'; emit(); return; }
   slotsState = sortSlots((data ?? []).map(fromRow));
   meetingsError = null;
+  loaded = true;
   emit();
 }
 
@@ -219,6 +222,7 @@ function bind(c: CloudState) {
   boundTo = key;
   offRealtime?.(); offRealtime = null;
   source = next;
+  loaded = false;
   if (next === 'local' || !supabase) { source = 'local'; slotsState = loadLocal(); meetingsError = null; emit(); return; }
   slotsState = [];
   emit();
@@ -328,7 +332,7 @@ export function useMeetings() {
   }, []);
   useEffect(() => { if (cloud.role !== 'loading') bind(cloud); }, [cloud]);
   const s = useSyncExternalStore((l) => { subs.add(l); return () => { subs.delete(l); }; }, () => snap, () => snap);
-  return { slots: s.slots, source: s.source, error: s.error, ...actions };
+  return { slots: s.slots, source: s.source, error: s.error, loaded: s.loaded, ...actions };
 }
 
 /**

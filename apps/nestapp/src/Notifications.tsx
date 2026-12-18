@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { subscribeTables, supabase, useCloud, usePref } from '@nestin/shared';
+import { subscribeTables, supabase, useCloud, useMeetings, usePref, type MeetingSlot } from '@nestin/shared';
 import { PUSH_OFF_PREF, pushStatus, type PushStatus } from './push';
 
 /**
@@ -10,6 +10,9 @@ import { PUSH_OFF_PREF, pushStatus, type PushStatus } from './push';
  * - Le righe le scrive solo il database (private.notify_family → tabella family_notifications), insieme alla push
  *   sul telefono: campanella e notifica del telefono dicono la stessa cosa. Le RLS mostrano a ogni famiglia solo le sue.
  * - Tempo reale (subscribeTables) e ricarica quando si torna sull'app. Niente nel browser.
+ * - Le notifiche restano come storico: una conferma di un colloquio che poi la scuola ha cancellato, spostato o
+ *   eliminato (anche senza avviso, es. slot rifatti) si mostra "non più valida" e non conta tra le da leggere,
+ *   così chi apre l'app per la prima volta non la scambia per una prenotazione attuale.
  */
 export interface FamilyNotification {
   id: number;
@@ -19,7 +22,18 @@ export interface FamilyNotification {
   link: string;
   created_at: string;
   read_at: string | null;
+  kid_id: number | null;
+  slot_id: number | null;
 }
+
+/** Avvisi che parlano di un colloquio fissato: valgono solo finché quello slot è ancora del bambino. */
+const MEETING_KINDS: FamilyNotification['kind'][] = ['confermato', 'fissato', 'spostato', 'promemoria'];
+const isStale = (n: FamilyNotification, slots: MeetingSlot[]): boolean => {
+  if (!MEETING_KINDS.includes(n.kind)) return false;
+  if (n.slot_id == null) return true; // avvisi vecchi senza slot: gli slot di allora non esistono più
+  const s = slots.find((x) => x.id === Number(n.slot_id));
+  return !s?.booking || s.booking.kidId !== n.kid_id || s.booking.status === 'rifiutato';
+};
 
 const KIND_ICON: Record<FamilyNotification['kind'], string> = {
   confermato: '✅', rifiutato: '⚠️', fissato: '📅', spostato: '🔁', annullato: '✖️', promemoria: '⏰', pagamento: '💶'
@@ -31,7 +45,7 @@ function useFamilyNotifications(userId: string | undefined) {
   const load = useCallback(async () => {
     if (!supabase || !userId) { setItems([]); return; }
     const { data, error: e } = await supabase.from('family_notifications')
-      .select('id, kind, title, body, link, created_at, read_at')
+      .select('id, kind, title, body, link, created_at, read_at, kid_id, slot_id')
       .order('created_at', { ascending: false }).limit(30);
     if (e) { setError('Non riesco a leggere le notifiche.'); return; }
     setError(null);
@@ -79,12 +93,15 @@ export function FamilyBell() {
   const cloud = useCloud();
   const userId = cloud.role === 'family' ? cloud.userId : undefined;
   const { items, error, markRead } = useFamilyNotifications(userId);
+  const meetings = useMeetings();
+  const checkStale = meetings.loaded && meetings.source === 'family';
+  const stale = (n: FamilyNotification) => checkStale && isStale(n, meetings.slots);
   const [open, setOpen] = useState(false);
   const [push, setPush] = useState<PushStatus | null>(null);
   const [off] = usePref<boolean>(PUSH_OFF_PREF, false);
   const box = useRef<HTMLDivElement>(null);
   const nav = useNavigate();
-  const unread = items.filter((n) => !n.read_at);
+  const unread = items.filter((n) => !n.read_at && !stale(n));
 
   useEffect(() => { if (open) void pushStatus(off).then(setPush); }, [open, off]);
   useEffect(() => {
@@ -129,19 +146,24 @@ export function FamilyBell() {
             <div className="muted small fbell-empty">Nessuna notifica. Qui trovate le conferme dei colloqui, i cambi decisi dalla scuola, i promemoria e gli avvisi di pagamento delle rette.</div>
           ) : (
             <ul className="fbell-list">
-              {items.map((n) => (
-                <li key={n.id}>
-                  <button type="button" className={`fbell-item${n.read_at ? '' : ' unread'}`} onClick={() => go(n)}>
-                    <span className="fbell-ico" aria-hidden>{KIND_ICON[n.kind] ?? '🔔'}</span>
-                    <span className="fbell-text">
-                      <span className="fbell-title">{n.title}{!n.read_at && <span className="sr-only"> (da leggere)</span>}</span>
-                      <span className="fbell-body">{n.body}</span>
-                      <span className="fbell-time">{ago(n.created_at)}</span>
-                    </span>
-                    {!n.read_at && <span className="fbell-dot" aria-hidden />}
-                  </button>
-                </li>
-              ))}
+              {items.map((n) => {
+                const old = stale(n);
+                const isNew = !n.read_at && !old;
+                return (
+                  <li key={n.id}>
+                    <button type="button" className={`fbell-item${isNew ? ' unread' : ''}${old ? ' stale' : ''}`} onClick={() => go(n)}>
+                      <span className="fbell-ico" aria-hidden>{KIND_ICON[n.kind] ?? '🔔'}</span>
+                      <span className="fbell-text">
+                        <span className="fbell-title">{n.title}{isNew && <span className="sr-only"> (da leggere)</span>}</span>
+                        <span className="fbell-body">{n.body}</span>
+                        {old && <span className="fbell-stale">Non più valido: questo colloquio è stato cancellato o cambiato. Quelli attuali sono in Colloqui.</span>}
+                        <span className="fbell-time">{ago(n.created_at)}</span>
+                      </span>
+                      {isNew && <span className="fbell-dot" aria-hidden />}
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </div>
