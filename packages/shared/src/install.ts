@@ -66,6 +66,12 @@ const BRANDS: [RegExp, string][] = [
   [/HUAWEI|HONOR/i, 'Huawei/Honor'], [/OnePlus/i, 'OnePlus'], [/Motorola|moto /i, 'Motorola'], [/OPPO|CPH\d/i, 'OPPO'], [/vivo/i, 'vivo']
 ];
 
+/** Samsung Internet dai client hints ("Samsung Browser", prima "Samsung Internet"): di scorta se lo user agent non lo dice. */
+function samsungBrand(): boolean {
+  const brands = (typeof navigator !== 'undefined' && (navigator as Navigator & { userAgentData?: { brands?: { brand: string }[] } }).userAgentData?.brands) || [];
+  return brands.some((b) => /Samsung ?(Browser|Internet)/i.test(b.brand));
+}
+
 /**
  * Riconosce telefono e browser dallo user agent (solo in memoria, niente salvato).
  * Serve a mostrare al genitore solo i passi giusti per il suo telefono.
@@ -78,7 +84,7 @@ export function detectDevice(ua: string = navigator.userAgent): DeviceInfo {
   const inApp = IN_APPS.find(([re]) => re.test(ua))?.[1];
   let browser: Browser;
   if (inApp || (android && /; wv\)/.test(ua))) browser = 'inapp';
-  else if (/SamsungBrowser/i.test(ua)) browser = 'samsung';
+  else if (/SamsungBrowser/i.test(ua) || (ua === navigator.userAgent && samsungBrand())) browser = 'samsung';
   else if (/EdgiOS|EdgA|Edg\//.test(ua)) browser = 'edge';
   else if (/OPiOS|OPR\/|Opera/.test(ua)) browser = 'opera';
   else if (/FxiOS|Firefox/.test(ua)) browser = 'firefox';

@@ -55,8 +55,8 @@ const GUIDES: { key: GuideKey; label: string }[] = [
   { key: 'iphone-firefox', label: 'iPhone con Firefox' },
   { key: 'iphone-edge', label: 'iPhone con Edge' },
   { key: 'ipad-safari', label: 'iPad con Safari' },
-  { key: 'android-chrome', label: 'Android con Chrome' },
-  { key: 'android-samsung', label: 'Samsung con Samsung Internet' },
+  { key: 'android-chrome', label: 'Android con Chrome (menu ⋮ in alto)' },
+  { key: 'android-samsung', label: 'Samsung Internet (menu ☰ in basso)' },
   { key: 'android-firefox', label: 'Android con Firefox' },
   { key: 'android-edge', label: 'Android con Edge' },
   { key: 'desktop', label: 'Computer' }
@@ -190,19 +190,27 @@ export function InstallSteps({ onDone, url: urlProp }: { onDone?: () => void; /*
       )}
 
       {key === 'android-chrome' && (
-        <ol className="ios-flow">
-          <li><span>Toccate <Key label="menu">⋮</Key> in alto a destra.</span></li>
-          <li><span>Toccate <b>Aggiungi a schermata Home</b> (o <b>Installa app</b>), poi <b>Installa</b>.</span></li>
-          <LastStep />
-        </ol>
+        <>
+          <ol className="ios-flow">
+            <li><span>Toccate <Key label="menu">⋮</Key> in alto a destra.</span></li>
+            <li><span>Toccate <b>Aggiungi a schermata Home</b> (o <b>Installa app</b>), poi <b>Installa</b>.</span></li>
+            <LastStep />
+          </ol>
+          <SamsungHint onPick={() => setPick('android-samsung')} />
+        </>
       )}
 
       {key === 'android-samsung' && (
-        <ol className="ios-flow">
-          <li><span>Toccate <Key label="menu">☰</Key> in basso a destra.</span></li>
-          <li><span>Toccate <b>Aggiungi pagina a</b>, poi <b>Schermata Home</b> e <b>Aggiungi</b>.</span></li>
-          <LastStep />
-        </ol>
+        <>
+          <ol className="ios-flow">
+            <li><span>Toccate il menu <Key label="menu">☰</Key> (tre lineette) in basso a destra.</span></li>
+            <li><span>Toccate <b>Aggiungi pagina a</b>.</span></li>
+            <li><span>Nell’elenco (Preferiti, Accesso rapido, Schermata Home…) scegliete <b>Schermata Home</b>, poi <b>Aggiungi</b>.</span></li>
+            <LastStep />
+          </ol>
+          <div className="small muted">Non trovate <b>Aggiungi pagina a</b>? Aprite la pagina in Chrome e seguite la guida che compare lì.</div>
+          <a className={`${app.btn} outline as-btn`} href={chromeIntent(url)}>Apri in Chrome</a>
+        </>
       )}
 
       {key === 'android-firefox' && (
@@ -267,6 +275,16 @@ export function IosShareStep({ browser }: { browser: 'safari' | 'chrome' | 'fire
   if (browser === 'firefox') return <>In Firefox toccate il menu <MenuKey /> in basso a destra, poi <ShareKey /> <b>Condividi</b>.</>;
   if (browser === 'edge') return <>In Edge toccate il menu <MoreKey /> in basso, poi <ShareKey /> <b>Condividi</b>.</>;
   return <>In Safari toccate <ShareKey /> <b>Condividi</b> (se non lo vedete, prima <MoreKey /> accanto all’indirizzo).</>;
+}
+
+/** Sotto la guida di Chrome: chi ha il menu ☰ in basso usa Samsung Internet (telefoni Samsung). */
+function SamsungHint({ onPick }: { onPick: () => void }) {
+  return (
+    <div className="small muted">
+      Non vedete <Key label="menu">⋮</Key> in alto ma <Key label="menu">☰</Key> (tre lineette) in basso? State usando Samsung Internet:{' '}
+      <button type="button" className="linkish" style={{ padding: 0 }} onClick={onPick}>ecco la guida giusta</button>.
+    </div>
+  );
 }
 
 /** Link che su Android apre la pagina direttamente in Chrome (anche da dentro Instagram/Facebook). */
