@@ -79,12 +79,16 @@ function samsungBrand(): boolean {
 export function detectDevice(ua: string = navigator.userAgent): DeviceInfo {
   const iPad = /iPad/.test(ua) || (/Macintosh/.test(ua) && typeof navigator !== 'undefined' && navigator.maxTouchPoints > 1);
   const iPhone = /iPhone|iPod/.test(ua);
-  const android = /Android/i.test(ua);
+  const samsung = /SamsungBrowser/i.test(ua) || (ua === navigator.userAgent && samsungBrand());
+  // Samsung Internet con «Versione desktop» (o tablet grandi) si presenta come "X11; Linux x86_64": è sempre un Android.
+  const android = /Android/i.test(ua) || (samsung && /X11; Linux/.test(ua));
   const device: Device = iPhone ? 'iphone' : iPad ? 'ipad' : android ? 'android' : 'desktop';
   const inApp = IN_APPS.find(([re]) => re.test(ua))?.[1];
   let browser: Browser;
-  if (inApp || (android && /; wv\)/.test(ua))) browser = 'inapp';
-  else if (/SamsungBrowser/i.test(ua) || (ua === navigator.userAgent && samsungBrand())) browser = 'samsung';
+  if (inApp) browser = 'inapp';
+  // Prima del controllo "; wv)": anche con quel segno, se c'è SamsungBrowser il menu è quello di Samsung Internet (☰ in basso).
+  else if (samsung) browser = 'samsung';
+  else if (android && /; wv\)/.test(ua)) browser = 'inapp';
   else if (/EdgiOS|EdgA|Edg\//.test(ua)) browser = 'edge';
   else if (/OPiOS|OPR\/|Opera/.test(ua)) browser = 'opera';
   else if (/FxiOS|Firefox/.test(ua)) browser = 'firefox';
